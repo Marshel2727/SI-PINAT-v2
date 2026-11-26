@@ -1,0 +1,118 @@
+import type { SpecializationCode } from "./curriculum";
+
+export type FuzzyLabel = "LOW" | "MEDIUM" | "HIGH";
+
+export interface RuleActivationTrace {
+  ruleCode: string;
+  academicSet: FuzzyLabel;
+  competencySet: FuzzyLabel;
+  outputSet: FuzzyLabel;
+  academicDegree: number;
+  competencyDegree: number;
+  alpha: number;
+  description: string;
+}
+
+export interface FuzzyCalculationTrace {
+  academicInput: number;
+  competencyInput: number;
+  suitabilityScore: number;
+  memberships: {
+    academic: Record<FuzzyLabel, number>;
+    competency: Record<FuzzyLabel, number>;
+  };
+  ruleActivations: RuleActivationTrace[];
+  centroidNumerator: number;
+  centroidDenominator: number;
+  samplingStep: number;
+  aggregatedCurve: {
+    z: number[];
+    mu: number[];
+  };
+}
+
+export interface ClientTestItem {
+  id: number;
+  orderNo: number;
+  prompt: string;
+  options: [string, string, string, string];
+  selectedDisplayIndex: number | null;
+}
+
+export interface ParsedTranscriptRow {
+  rowNumber: number;
+  semester: number;
+  courseCode: string;
+  courseName: string;
+  credits: number;
+  letterGrade: string;
+  gradePoints: number;
+  normalizedScore: number;
+  matchedBy: "CODE" | "NAME";
+}
+
+export interface TranscriptParseResult {
+  ok: boolean;
+  isScannedPdf: boolean;
+  sourceType: "EXCEL" | "CSV" | "PDF";
+  matchedRows: ParsedTranscriptRow[];
+  missingCourseCodes: string[];
+  errors: string[];
+  warnings: string[];
+  rawTextPreview?: string;
+}
+
+export interface StudentProfile {
+  nim: string;
+  fullName: string;
+  prodi: string;
+  className: string | null;
+  angkatan: number;
+  semester: number;
+  hasSeenOnboarding: boolean;
+  preferredSpecializationCode: SpecializationCode | null;
+  workflowStatus: "NOT_STARTED" | "GRADES_READY" | "TESTING" | "COMPLETED";
+  testLocked: boolean;
+  testCompletedAt: string | null;
+  lastCalculatedAt: string | null;
+}
+
+export interface GradeItem {
+  courseCode: string;
+  letterGrade: string;
+  gradePoints: number;
+  normalizedScore: number;
+  source: "MANUAL" | "EXCEL" | "PDF";
+}
+
+export interface LockedScoreItem {
+  specializationCode: SpecializationCode;
+  correctCount: number;
+  totalQuestions: number;
+  competencyScore: number;
+}
+
+export interface RecommendationItem {
+  specializationCode: SpecializationCode;
+  specializationName: string;
+  academicScore: number;
+  competencyScore: number;
+  suitabilityScore: number;
+  rankPosition: number;
+  reason: string;
+  advice: string;
+  trace: FuzzyCalculationTrace;
+}
+
+export interface StudentDashboardPayload {
+  student: StudentProfile;
+  grades: GradeItem[];
+  lockedTestScores: LockedScoreItem[];
+  recommendations: RecommendationItem[];
+  preferenceComparison: {
+    preferredCode: SpecializationCode;
+    preferredName: string;
+    status: "SANGAT_SESUAI" | "EVALUASI_MINAT";
+    gapToTop: number;
+  } | null;
+}

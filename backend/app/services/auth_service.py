@@ -1,0 +1,216 @@
+from datetime import datetime, timedelta
+import json
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.core.security import (
+    generate_session_token,
+    hash_password,
+    hash_session_token,
+    login_rate_limiter,
+    needs_rehash,
+    utcnow_naive,
+    verify_dummy,
+    verify_password,
+)
+from app.db.models import (
+    Student,
+    StudentGrade,
+    StudentRecommendation,
+    StudentSession,
+    StudentTestScore,
+)
+from app.domain.curriculum import COURSES, SPECIALIZATION_MAP
+from app.domain.fuzzy import round_dec
+
+_COURSE_ORDER = {c.code: idx for idx, c in enumerate(COURSES)}
+_SPEC_ORDER = {"ES-01": 0, "SC-02": 1, "JDF-03": 2}
+
+
+def _to_iso_utc(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    return dt.isoformat() + "Z"
+
+
+def serialize_student_profile(student: Student) -> dict[str, Any]:
+    """Serialize Student ORM model into StudentProfile camelCase payload."""
+    return {
+        "nim": student.nim,
+        "fullName": student.full_name,
+        "prodi": student.prodi,
+        "className": student.class_name,
+        "angkatan": student.angkatan,
+        "semester": student.semester,
+        "hasSeenOnboarding": bool(student.has_seen_onboarding),
+        "preferredSpecializationCode": student.preferred_specialization_code,
+        "workflowStatus": student.workflow_status,
+        "testLocked": bool(student.test_locked),
+        "testCompletedAt": _to_iso_utc(student.test_completed_at),
+        "lastCalculatedAt": _to_iso_utc(student.last_calculated_at),
+    }
+
+
+def login(db: Session, nim: str, password: str, client_ip: str) -> tuple[str, dict[str, Any]]:
+    """Authenticate student credentials, enforce TEKOM prodi gate, and issue DB session."""
+    nim_clean = nim.strip()
+    if not nim_clean or not password:
+        raise AppError(400, "NIM dan kata sandi wajib diisi.")
+
+    if login_rate_limiter.is_limited(client_ip, nim_clean):
+        raise AppError(
+            429,
+            "Terlalu banyak percobaan login gagal. Silakan tunggu beberapa menit lalu coba lagi.",
+        )
+
+    student = db.execute(
+        select(Student).where(Student.nim == nim_clean).limit(1)
+    ).scalar_one_or_none()
+
+    if student is None:
+        verify_dummy(password)
+        login_rate_limiter.record_failure(client_ip, nim_clean)
+        raise AppError(401, "NIM atau kata sandi tidak sesuai.")
+
+    # Verify password BEFORE checking prodi to avoid prodi enumeration on unauthenticated guesses
+    if not verify_password(student.password_hash, password):
+        login_rate_limiter.record_failure(client_ip, nim_clean)
+        raise AppError(401, "NIM atau kata sandi tidak sesuai.")
+
+    if student.prodi != "Teknik Komputer":
+        raise AppError(
+            403,
+            "Akses ditolak: Aplikasi SI-PINAT hanya diperuntukkan bagi Program Studi Teknik Komputer UNM.",
+        )
+
+    if needs_rehash(student.password_hash):
+        student.password_hash = hash_password(password)
+
+    login_rate_limiter.reset(client_ip, nim_clean)
+
+    raw_token, token_hash = generate_session_token()
+    expires_at = utcnow_naive() + timedelta(days=get_settings().session_ttl_days)
+    db.add(
+        StudentSession(
+            student_id=student.id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+        )
+    )
+    db.commit()
+    db.refresh(student)
+
+    return raw_token, {"student": serialize_student_profile(student)}
+
+
+def logout(db: Session, raw_token: str | None) -> None:
+    """Revoke active session token in the database if present."""
+    if not raw_token:
+        return
+    token_hash = hash_session_token(raw_token)
+    session_row = db.execute(
+        select(StudentSession)
+        .where(
+            StudentSession.token_hash == token_hash,
+            StudentSession.revoked_at.is_(None),
+        )
+        .limit(1)
+    ).scalar_one_or_none()
+    if session_row is not None:
+        session_row.revoked_at = utcnow_naive()
+        db.commit()
+
+
+def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
+    """Build exact StudentDashboardPayload for the authenticated TEKOM student."""
+    grade_rows = db.execute(
+        select(StudentGrade).where(StudentGrade.student_id == student.id)
+    ).scalars().all()
+    grade_rows_sorted = sorted(
+        grade_rows,
+        key=lambda g: _COURSE_ORDER.get(g.course_code, 999),
+    )
+
+    score_rows = db.execute(
+        select(StudentTestScore).where(StudentTestScore.student_id == student.id)
+    ).scalars().all()
+    score_rows_sorted = sorted(
+        score_rows,
+        key=lambda s: _SPEC_ORDER.get(s.specialization_code, 99),
+    )
+
+    rec_rows = db.execute(
+        select(StudentRecommendation)
+        .where(StudentRecommendation.student_id == student.id)
+        .order_by(
+            StudentRecommendation.rank_position.asc(),
+            StudentRecommendation.specialization_code.asc(),
+        )
+    ).scalars().all()
+
+    grades = [
+        {
+            "courseCode": g.course_code,
+            "letterGrade": g.letter_grade,
+            "gradePoints": float(round_dec(g.grade_points, 2)),
+            "normalizedScore": float(round_dec(g.normalized_score, 2)),
+            "source": g.source,
+        }
+        for g in grade_rows_sorted
+    ]
+
+    locked_test_scores = [
+        {
+            "specializationCode": s.specialization_code,
+            "correctCount": s.correct_count,
+            "totalQuestions": s.total_questions,
+            "competencyScore": float(round_dec(s.competency_score, 2)),
+        }
+        for s in score_rows_sorted
+    ]
+
+    recommendations = []
+    for r in rec_rows:
+        spec_info = SPECIALIZATION_MAP.get(r.specialization_code)
+        recommendations.append(
+            {
+                "specializationCode": r.specialization_code,
+                "specializationName": spec_info.name if spec_info else r.specialization_code,
+                "academicScore": float(round_dec(r.academic_score, 2)),
+                "competencyScore": float(round_dec(r.competency_score, 2)),
+                "suitabilityScore": float(round_dec(r.suitability_score, 2)),
+                "rankPosition": r.rank_position,
+                "reason": r.reason,
+                "advice": r.advice,
+                "trace": json.loads(r.trace_json),
+            }
+        )
+
+    preference_comparison: dict[str, Any] | None = None
+    pref_code = student.preferred_specialization_code
+    if pref_code and pref_code in SPECIALIZATION_MAP and rec_rows:
+        pref_row = next(
+            (r for r in rec_rows if r.specialization_code == pref_code),
+            None,
+        )
+        if pref_row is not None:
+            top_row = rec_rows[0]
+            gap_dec = round_dec(top_row.suitability_score - pref_row.suitability_score, 2)
+            preference_comparison = {
+                "preferredCode": pref_code,
+                "preferredName": SPECIALIZATION_MAP[pref_code].name,
+                "status": "SANGAT_SESUAI" if pref_row.rank_position == 1 else "EVALUASI_MINAT",
+                "gapToTop": float(gap_dec),
+            }
+
+    return {
+        "student": serialize_student_profile(student),
+        "grades": grades,
+        "lockedTestScores": locked_test_scores,
+        "recommendations": recommendations,
+        "preferenceComparison": preference_comparison,
+    }

@@ -1,0 +1,203 @@
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.mysql import LONGTEXT
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+_MYSQL_TABLE_ARGS = {
+    "mysql_engine": "InnoDB",
+    "mysql_charset": "utf8mb4",
+    "mysql_collate": "utf8mb4_unicode_ci",
+}
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Student(Base):
+    __tablename__ = "students"
+    __table_args__ = (_MYSQL_TABLE_ARGS,)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nim: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    prodi: Mapped[str] = mapped_column(
+        String(80), nullable=False, default="Teknik Komputer", server_default="Teknik Komputer"
+    )
+    class_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    angkatan: Mapped[int] = mapped_column(Integer, nullable=False, default=2025, server_default="2025")
+    semester: Mapped[int] = mapped_column(Integer, nullable=False, default=4, server_default="4")
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    has_seen_onboarding: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    preferred_specialization_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    workflow_status: Mapped[str] = mapped_column(
+        Enum("NOT_STARTED", "GRADES_READY", "TESTING", "COMPLETED", name="workflow_status_enum"),
+        nullable=False,
+        default="NOT_STARTED",
+        server_default="NOT_STARTED",
+    )
+    test_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    test_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    test_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_calculated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    sessions: Mapped[list["StudentSession"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+    grades: Mapped[list["StudentGrade"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+    test_items: Mapped[list["StudentTestItem"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+    test_scores: Mapped[list["StudentTestScore"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+    recommendations: Mapped[list["StudentRecommendation"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+
+
+class StudentSession(Base):
+    __tablename__ = "student_sessions"
+    __table_args__ = (_MYSQL_TABLE_ARGS,)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    student: Mapped[Student] = relationship(back_populates="sessions")
+
+
+class StudentGrade(Base):
+    __tablename__ = "student_grades"
+    __table_args__ = (
+        UniqueConstraint("student_id", "course_code", name="uq_student_course"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    course_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    letter_grade: Mapped[str] = mapped_column(String(4), nullable=False)
+    grade_points: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False)
+    normalized_score: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
+    source: Mapped[str] = mapped_column(
+        Enum("MANUAL", "EXCEL", "PDF", name="grade_source_enum"),
+        nullable=False,
+        default="MANUAL",
+        server_default="MANUAL",
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    student: Mapped[Student] = relationship(back_populates="grades")
+
+
+class StudentTestItem(Base):
+    __tablename__ = "student_test_items"
+    __table_args__ = (
+        UniqueConstraint("student_id", "order_no", name="uq_student_order"),
+        UniqueConstraint("student_id", "question_code", name="uq_student_question"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    order_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    question_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    specialization_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    option_order_json: Mapped[str] = mapped_column(String(32), nullable=False)
+    selected_display_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_correct: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    student: Mapped[Student] = relationship(back_populates="test_items")
+
+
+class StudentTestScore(Base):
+    __tablename__ = "student_test_scores"
+    __table_args__ = (
+        UniqueConstraint("student_id", "specialization_code", name="uq_student_spec_score"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    specialization_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    correct_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_questions: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=10, server_default="10"
+    )
+    competency_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    locked_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    student: Mapped[Student] = relationship(back_populates="test_scores")
+
+
+class StudentRecommendation(Base):
+    __tablename__ = "student_recommendations"
+    __table_args__ = (
+        UniqueConstraint("student_id", "specialization_code", name="uq_student_spec_rec"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False
+    )
+    specialization_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    academic_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    competency_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    suitability_score: Mapped[Decimal] = mapped_column(Numeric(8, 5), nullable=False)
+    rank_position: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    advice: Mapped[str] = mapped_column(Text, nullable=False)
+    trace_json: Mapped[str] = mapped_column(
+        Text().with_variant(LONGTEXT(), "mysql"), nullable=False
+    )
+    calculated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    student: Mapped[Student] = relationship(back_populates="recommendations")
