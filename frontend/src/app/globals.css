@@ -35,6 +35,7 @@
 
   input[type="text"],
   input[type="password"],
+  input[type="number"],
   select,
   .login-concept-card .pill-field input {
     font-size: 16px;
@@ -987,6 +988,47 @@ table.data-table tbody tr:nth-child(even) {
   color: #8b1821;
   font-size: 12.5px;
   font-weight: 500;
+}
+
+.register-concept-card {
+  max-width: 480px;
+}
+
+.register-meta-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.9fr;
+  gap: 10px;
+}
+
+.register-meta-grid .pill-field input[type="number"] {
+  padding-right: 14px;
+}
+
+.register-concept-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #064e3b;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.register-success-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .register-meta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .login-concept-submit {

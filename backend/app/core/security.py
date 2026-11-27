@@ -149,6 +149,10 @@ login_rate_limiter = LoginRateLimiter(
     max_attempts=_cfg.login_rate_limit,
     window_seconds=_cfg.login_rate_window_seconds,
 )
+register_rate_limiter = LoginRateLimiter(
+    max_attempts=_cfg.login_rate_limit,
+    window_seconds=_cfg.login_rate_window_seconds,
+)
 
 
 def get_client_ip(request: Request) -> str:

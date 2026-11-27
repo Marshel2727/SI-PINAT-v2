@@ -3,6 +3,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import utcnow_naive
 from app.db.models import Student, StudentTestItem
 from app.domain.curriculum import COURSES
@@ -290,4 +291,60 @@ def test_transcript_templates_are_cached() -> None:
     csv_2 = build_transcript_template_csv()
     assert csv_1 is csv_2
     assert csv_1.startswith(b"\xef\xbb\xbf")
+
+
+def test_hidden_register_access_key_validation_and_login_flow(client, monkeypatch) -> None:
+    payload = {
+        "accessKey": "rahasia-tekom-2026",
+        "nim": "250210509999",
+        "fullName": "Mahasiswa Baru Tekom",
+        "className": "TEKOM C",
+        "angkatan": 2025,
+        "semester": 4,
+        "password": "passwordbaru2026",
+    }
+
+    # 1. Fail-closed when REGISTER_ACCESS_KEY is empty
+    monkeypatch.setenv("REGISTER_ACCESS_KEY", "")
+    get_settings.cache_clear()
+    disabled_res = client.post("/api/auth/register", json=payload)
+    assert disabled_res.status_code == 403
+
+    # 2. Configure access key & reject invalid accessKey
+    monkeypatch.setenv("REGISTER_ACCESS_KEY", "rahasia-tekom-2026")
+    get_settings.cache_clear()
+    wrong_key = client.post("/api/auth/register", json={**payload, "accessKey": "salah"})
+    assert wrong_key.status_code == 403
+
+    # 3. Invalid NIM & short password return 422
+    bad_nim = client.post("/api/auth/register", json={**payload, "nim": "abc123"})
+    assert bad_nim.status_code == 422
+    bad_pwd = client.post("/api/auth/register", json={**payload, "password": "123"})
+    assert bad_pwd.status_code == 422
+
+    # 4. Valid registration creates TEKOM account with no session cookie
+    ok_res = client.post("/api/auth/register", json=payload)
+    assert ok_res.status_code == 201
+    ok_json = ok_res.json()
+    assert ok_json["ok"] is True
+    assert ok_json["data"]["student"]["nim"] == "250210509999"
+    assert ok_json["data"]["student"]["prodi"] == "Teknik Komputer"
+    assert "sipinat_session" not in ok_res.cookies
+
+    # 5. Duplicate NIM returns 409
+    dup_res = client.post("/api/auth/register", json=payload)
+    assert dup_res.status_code == 409
+
+    # 6. Newly registered student can log in and call /api/me
+    login_res = _login(client, "250210509999", "passwordbaru2026")
+    assert login_res.status_code == 200
+    assert client.get("/api/me").status_code == 200
+
+    # 7. Rate limiter blocks after 10 failed accessKey attempts
+    for _ in range(10):
+        fail_res = client.post("/api/auth/register", json={**payload, "accessKey": "tebakan-salah"})
+        assert fail_res.status_code == 403
+    limited_res = client.post("/api/auth/register", json=payload)
+    assert limited_res.status_code == 429
+
 

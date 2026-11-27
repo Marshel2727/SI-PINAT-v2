@@ -37,6 +37,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-sipinat-tekom-unm-2026-secret-key-change-in-prod}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      REGISTER_ACCESS_KEY: ${REGISTER_ACCESS_KEY:-sipinat-reg-dev-2026}
       TZ: Asia/Makassar
     ports:
       - "${BACKEND_PORT:-8000}:8000"

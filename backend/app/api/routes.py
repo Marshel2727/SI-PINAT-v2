@@ -26,10 +26,11 @@ from app.schemas.api import (
     GradesPutRequest,
     LoginRequest,
     PreferencePatchRequest,
+    RegisterRequest,
     TestAnswerPutRequest,
     TestCompletePostRequest,
 )
-from app.services.auth_service import get_me_payload, login, logout
+from app.services.auth_service import get_me_payload, login, logout, register_student
 from app.services.grades_service import save_grades_and_maybe_recalculate, save_preference
 from app.services.history_service import reset_history_keep_locked_test
 from app.services.test_service import (
@@ -59,6 +60,26 @@ def post_login(
     raw_token, login_data = login(db, body.nim, body.password, get_client_ip(request))
     set_session_cookie(response, raw_token)
     return {"ok": True, "data": login_data}
+
+
+@router.post("/auth/register", status_code=201)
+def post_register(
+    body: RegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = register_student(
+        db,
+        access_key=body.accessKey,
+        nim=body.nim,
+        full_name=body.fullName,
+        class_name=body.className,
+        angkatan=body.angkatan,
+        semester=body.semester,
+        password=body.password,
+        client_ip=get_client_ip(request),
+    )
+    return {"ok": True, "data": data}
 
 
 @router.post("/auth/logout")

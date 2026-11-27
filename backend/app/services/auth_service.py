@@ -1,8 +1,11 @@
 from datetime import datetime, timedelta
+import hmac
 import json
+import re
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -13,6 +16,7 @@ from app.core.security import (
     hash_session_token,
     login_rate_limiter,
     needs_rehash,
+    register_rate_limiter,
     utcnow_naive,
     verify_dummy,
     verify_password,
@@ -29,6 +33,8 @@ from app.domain.fuzzy import round_dec
 
 _COURSE_ORDER = {c.code: idx for idx, c in enumerate(COURSES)}
 _SPEC_ORDER = {"ES-01": 0, "SC-02": 1, "JDF-03": 2}
+_NIM_PATTERN = re.compile(r"^[0-9]{8,20}$")
+_REGISTER_RATE_KEY = "__register__"
 
 
 def _to_iso_utc(dt: datetime | None) -> str | None:
@@ -105,6 +111,81 @@ def login(db: Session, nim: str, password: str, client_ip: str) -> tuple[str, di
     db.refresh(student)
 
     return raw_token, {"student": serialize_student_profile(student)}
+
+
+def register_student(
+    db: Session,
+    *,
+    access_key: str,
+    nim: str,
+    full_name: str,
+    class_name: str | None,
+    angkatan: int,
+    semester: int,
+    password: str,
+    client_ip: str,
+) -> dict[str, Any]:
+    """Create a Teknik Komputer student account after validating access key and fields."""
+    if register_rate_limiter.is_limited(client_ip, _REGISTER_RATE_KEY):
+        raise AppError(
+            429,
+            "Terlalu banyak percobaan kode akses gagal. Silakan tunggu beberapa menit lalu coba lagi.",
+        )
+
+    configured_key = get_settings().register_access_key.strip()
+    if not configured_key:
+        raise AppError(403, "Pendaftaran akun sedang dinonaktifkan pada server ini.")
+
+    if not hmac.compare_digest(access_key.strip(), configured_key):
+        register_rate_limiter.record_failure(client_ip, _REGISTER_RATE_KEY)
+        raise AppError(403, "Kode akses registrasi tidak valid.")
+
+    nim_clean = nim.strip()
+    if not _NIM_PATTERN.fullmatch(nim_clean):
+        raise AppError(422, "NIM harus terdiri dari 8 hingga 20 digit angka.")
+
+    name_clean = re.sub(r"\s+", " ", full_name.strip())
+    if len(name_clean) < 2 or len(name_clean) > 120:
+        raise AppError(422, "Nama lengkap harus terdiri dari 2 hingga 120 karakter.")
+
+    class_clean = re.sub(r"\s+", " ", class_name.strip()) if class_name and class_name.strip() else None
+    if class_clean is not None and len(class_clean) > 40:
+        raise AppError(422, "Nama kelas maksimal 40 karakter.")
+
+    if angkatan < 2015 or angkatan > 2035:
+        raise AppError(422, "Angkatan harus berada dalam rentang 2015 hingga 2035.")
+
+    if semester < 1 or semester > 14:
+        raise AppError(422, "Semester harus berada dalam rentang 1 hingga 14.")
+
+    if len(password) < 8 or len(password) > 128:
+        raise AppError(422, "Kata sandi harus terdiri dari 8 hingga 128 karakter.")
+
+    existing = db.execute(
+        select(Student.id).where(Student.nim == nim_clean).limit(1)
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise AppError(409, "NIM tersebut sudah terdaftar.")
+
+    student = Student(
+        nim=nim_clean,
+        full_name=name_clean,
+        prodi="Teknik Komputer",
+        class_name=class_clean,
+        angkatan=angkatan,
+        semester=semester,
+        password_hash=hash_password(password),
+    )
+    db.add(student)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppError(409, "NIM tersebut sudah terdaftar.") from exc
+
+    db.refresh(student)
+    register_rate_limiter.reset(client_ip, _REGISTER_RATE_KEY)
+    return {"student": serialize_student_profile(student)}
 
 
 def logout(db: Session, raw_token: str | None) -> None:

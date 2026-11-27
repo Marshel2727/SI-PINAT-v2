@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     MAX_BODY_BYTES: int = 9437184  # 9 MB
     LOGIN_RATE_LIMIT: int = 10
     LOGIN_RATE_WINDOW_SECONDS: int = 300
+    REGISTER_ACCESS_KEY: str = ""
 
     @property
     def db_host(self) -> str:
@@ -71,6 +72,10 @@ class Settings(BaseSettings):
     @property
     def login_rate_window_seconds(self) -> int:
         return self.LOGIN_RATE_WINDOW_SECONDS
+
+    @property
+    def register_access_key(self) -> str:
+        return self.REGISTER_ACCESS_KEY
 
     @property
     def database_url(self) -> str:

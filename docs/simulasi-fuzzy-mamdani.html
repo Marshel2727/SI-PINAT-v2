@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulasi Lengkap Fuzzy Logic Mamdani — SI-PINAT v2</title>
+<style>
+  :root {
+    --navy: #011E60;
+    --navy-light: #1E3A8A;
+    --gold: #F7B700;
+    --gold-dark: #B38000;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #0F172A;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.55;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+    padding: 24px 16px 64px;
+  }
+  .container { max-width: 1120px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, #011E60 0%, #0B2E7A 70%, #1E3A8A 100%);
+    color: #FFFFFF;
+    padding: 28px 32px;
+    border-radius: 16px;
+    border-bottom: 5px solid var(--gold);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.55rem; }
+  .hero p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+  .print-btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.92rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  h2 {
+    color: var(--navy);
+    border-left: 5px solid var(--gold);
+    padding-left: 12px;
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+  h3 { color: var(--navy-light); margin-top: 18px; font-size: 1.07rem; }
+  h4 { color: #1E293B; margin: 14px 0 8px; font-size: 0.98rem; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .kpi {
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi .lbl { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .kpi .val { font-size: 1.25rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+  .kpi .sub { font-size: 0.82rem; color: var(--muted); }
+  .formula-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid var(--navy);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-family: "Cambria Math", "Segoe UI", Georgia, serif;
+    font-size: 0.96rem;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    font-size: 0.84rem;
+  }
+  th, td {
+    border: 1px solid #CBD5E1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  th {
+    background: #011E60;
+    color: #FFFFFF;
+    font-weight: 600;
+    text-align: center;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.ctr { text-align: center; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  tr.active-row td { background: #FEF3C7 !important; font-weight: 700; }
+  tr.total-row td { background: #E2E8F0 !important; font-weight: 700; }
+  .chart-wrap { margin: 14px 0; }
+  .badge-ok { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
+  .badge-no { background: #F1F5F9; color: #64748B; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; }
+  code { background: #F1F5F9; padding: 1px 5px; border-radius: 4px; font-size: 0.86em; }
+  @media print {
+    body { background: #FFFFFF; padding: 0; }
+    .print-btn { display: none; }
+    .card { box-shadow: none; break-inside: avoid-page; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="hero">
+    <div>
+      <h1>Simulasi Lengkap Fuzzy Logic Mamdani — SI-PINAT v2</h1>
+      <p>32 Mata Kuliah (90 SKS) + 30 Soal Tes Kompetensi · Verifikasi Analitik Eksak &amp; Numerik Trapesium (Δz = 0.1)</p>
+    </div>
+    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+  </header>
+
+<section class="card"><h2>Bab 0 — Parameter Dasar, Presisi Desimal, &amp; Basis Aturan</h2>
+
+    <p>Mesin inferensi Mamdani di <code>backend/app/domain/fuzzy.py</code> memakai aritmetika eksak <code>Decimal</code> (<code>ROUND_HALF_UP</code>): input dikuantisasi <strong>4 desimal</strong>, nilai keanggotaan (μ) &amp; aktivasi (α) dijaga <strong>tanpa pembulatan</strong> selama agregasi, hasil Centroid dikuantisasi <strong>5 desimal</strong> untuk pemeringkatan, dan UI menampilkan <strong>2 desimal</strong>.</p>
+    <h3>0.1 Konversi Nilai Huruf UNM 12 Tingkat (Peraturan Rektor UNM No. 2 Tahun 2025)</h3>
+    <table>
+      <thead><tr><th>Huruf</th><th>A</th><th>A-</th><th>B+</th><th>B</th><th>B-</th><th>C+</th><th>C</th><th>C-</th><th>D+</th><th>D</th><th>D-</th><th>E</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Mutu</strong></td><td class="ctr">4.00</td><td class="ctr">3.75</td><td class="ctr">3.25</td><td class="ctr">3.00</td><td class="ctr">2.75</td><td class="ctr">2.25</td><td class="ctr">2.00</td><td class="ctr">1.75</td><td class="ctr">1.25</td><td class="ctr">1.00</td><td class="ctr">0.75</td><td class="ctr">0.00</td></tr>
+        <tr><td><strong>Normalisasi N<sub>i</sub></strong></td><td class="ctr"><strong>100.00</strong></td><td class="ctr"><strong>93.75</strong></td><td class="ctr"><strong>81.25</strong></td><td class="ctr"><strong>75.00</strong></td><td class="ctr"><strong>68.75</strong></td><td class="ctr"><strong>56.25</strong></td><td class="ctr">50.00</td><td class="ctr">43.75</td><td class="ctr">31.25</td><td class="ctr">25.00</td><td class="ctr">18.75</td><td class="ctr">0.00</td></tr>
+      </tbody>
+    </table>
+    <h3>0.2 Grafik Fungsi Keanggotaan &amp; Basis 9 Aturan (R1–R9)</h3>
+    <div class="formula-box">
+      <strong>LOW [0,0,20,40]:</strong> μ = 1 (x ≤ 20) | (40 - x)/20 (20 &lt; x &lt; 40) | 0 (x ≥ 40)<br/>
+      <strong>MEDIUM [20,50,80]:</strong> μ = 0 (x ≤ 20 atau x ≥ 80) | (x - 20)/30 (20 &lt; x ≤ 50) | (80 - x)/30 (50 &lt; x &lt; 80)<br/>
+      <strong>HIGH [60,80,100,100]:</strong> μ = 0 (x ≤ 60) | (x - 60)/20 (60 &lt; x &lt; 80) | 1 (x ≥ 80)
+    </div>
+    
+<div class="chart-wrap"><svg viewBox="0 0 760 290" width="100%" role="img" aria-label="Grafik Fungsi Keanggotaan Fuzzy LOW, MEDIUM, HIGH" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="58" y="22" font-size="13" font-weight="700" fill="#011E60">Fungsi Keanggotaan Fuzzy (Input Akademik, Input Tes Kompetensi, &amp; Output Kesesuaian)</text>
+<line x1="58" y1="242.0" x2="732" y2="242.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="246.0" text-anchor="end" font-size="10.5" fill="#475569">0.00</text>
+<line x1="58" y1="190.0" x2="732" y2="190.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="194.0" text-anchor="end" font-size="10.5" fill="#475569">0.25</text>
+<line x1="58" y1="138.0" x2="732" y2="138.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="142.0" text-anchor="end" font-size="10.5" fill="#475569">0.50</text>
+<line x1="58" y1="86.0" x2="732" y2="86.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="90.0" text-anchor="end" font-size="10.5" fill="#475569">0.75</text>
+<line x1="58" y1="34.0" x2="732" y2="34.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="38.0" text-anchor="end" font-size="10.5" fill="#475569">1.00</text>
+<line x1="58.0" y1="34" x2="58.0" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="58.0" y="258" text-anchor="middle" font-size="10.5" fill="#475569">0</text>
+<line x1="192.8" y1="34" x2="192.8" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="192.8" y="258" text-anchor="middle" font-size="10.5" fill="#475569">20</text>
+<line x1="327.6" y1="34" x2="327.6" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="327.6" y="258" text-anchor="middle" font-size="10.5" fill="#475569">40</text>
+<line x1="395.0" y1="34" x2="395.0" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="395.0" y="258" text-anchor="middle" font-size="10.5" fill="#475569">50</text>
+<line x1="462.4" y1="34" x2="462.4" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="462.4" y="258" text-anchor="middle" font-size="10.5" fill="#475569">60</text>
+<line x1="597.2" y1="34" x2="597.2" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="597.2" y="258" text-anchor="middle" font-size="10.5" fill="#475569">80</text>
+<line x1="732.0" y1="34" x2="732.0" y2="242" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="732.0" y="258" text-anchor="middle" font-size="10.5" fill="#475569">100</text>
+<line x1="58" y1="242" x2="732" y2="242" stroke="#334155" stroke-width="1.5"/>
+<line x1="58" y1="34" x2="58" y2="242" stroke="#334155" stroke-width="1.5"/>
+<polygon points="58.0,242.0 58.0,34.0 192.8,34.0 327.6,242.0" fill="#DC2626" fill-opacity="0.10" stroke="none"/>
+<polyline points="58.0,34.0 192.8,34.0 327.6,242.0" fill="none" stroke="#DC2626" stroke-width="2.6"/>
+<polygon points="192.8,242.0 395.0,34.0 597.2,242.0" fill="#D97706" fill-opacity="0.12" stroke="none"/>
+<polyline points="192.8,242.0 395.0,34.0 597.2,242.0" fill="none" stroke="#D97706" stroke-width="2.6"/>
+<polygon points="462.4,242.0 597.2,34.0 732.0,34.0 732.0,242.0" fill="#011E60" fill-opacity="0.12" stroke="none"/>
+<polyline points="462.4,242.0 597.2,34.0 732.0,34.0" fill="none" stroke="#011E60" stroke-width="2.6"/>
+<circle cx="192.8" cy="34.0" r="3.5" fill="#DC2626"/>
+<circle cx="327.6" cy="242.0" r="3.5" fill="#DC2626"/>
+<circle cx="395.0" cy="34.0" r="3.5" fill="#D97706"/>
+<circle cx="462.4" cy="242.0" r="3.5" fill="#011E60"/>
+<circle cx="597.2" cy="34.0" r="3.5" fill="#011E60"/>
+<text x="395.0" y="280" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">Domain Nilai (0 – 100)</text>
+<text x="16" y="138.0" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B" transform="rotate(-90 16 138.0)">Derajat Keanggotaan (μ)</text>
+<line x1="427" y1="17" x2="445" y2="17" stroke="#DC2626" stroke-width="2.6"/>
+<text x="450" y="21" font-size="10.5" fill="#1E293B">LOW [0,0,20,40]</text>
+<line x1="535" y1="17" x2="553" y2="17" stroke="#D97706" stroke-width="2.6"/>
+<text x="558" y="21" font-size="10.5" fill="#1E293B">MEDIUM [20,50,80]</text>
+<line x1="662" y1="17" x2="680" y2="17" stroke="#011E60" stroke-width="2.6"/>
+<text x="685" y="21" font-size="10.5" fill="#1E293B">HIGH [60,80,100,100]</text>
+</svg></div>
+<table><thead><tr><th>Kode</th><th>Akademik</th><th>Tes Kompetensi</th><th>Output Kesesuaian</th><th>Keterangan</th></tr></thead><tbody>
+<tr><td class="ctr"><strong>R1</strong></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>LOW</code></td><td>Akademik Rendah AND Tes Rendah -&gt; Kesesuaian Rendah</td></tr>
+<tr><td class="ctr"><strong>R2</strong></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>LOW</code></td><td>Akademik Rendah AND Tes Sedang -&gt; Kesesuaian Rendah</td></tr>
+<tr><td class="ctr"><strong>R3</strong></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>MEDIUM</code></td><td>Akademik Rendah AND Tes Tinggi -&gt; Kesesuaian Sedang</td></tr>
+<tr><td class="ctr"><strong>R4</strong></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>LOW</code></td><td>Akademik Sedang AND Tes Rendah -&gt; Kesesuaian Rendah</td></tr>
+<tr><td class="ctr"><strong>R5</strong></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>MEDIUM</code></td><td>Akademik Sedang AND Tes Sedang -&gt; Kesesuaian Sedang</td></tr>
+<tr><td class="ctr"><strong>R6</strong></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>HIGH</code></td><td>Akademik Sedang AND Tes Tinggi -&gt; Kesesuaian Tinggi</td></tr>
+<tr><td class="ctr"><strong>R7</strong></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>LOW</code></td><td class="ctr"><code>MEDIUM</code></td><td>Akademik Tinggi AND Tes Rendah -&gt; Kesesuaian Sedang</td></tr>
+<tr><td class="ctr"><strong>R8</strong></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>MEDIUM</code></td><td class="ctr"><code>HIGH</code></td><td>Akademik Tinggi AND Tes Sedang -&gt; Kesesuaian Tinggi</td></tr>
+<tr><td class="ctr"><strong>R9</strong></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>HIGH</code></td><td class="ctr"><code>HIGH</code></td><td>Akademik Tinggi AND Tes Tinggi -&gt; Kesesuaian Tinggi</td></tr>
+</tbody></table></section>
+<section class="card"><h2>Bab 1 — Pra-Pemrosesan Input (32 Mata Kuliah &amp; 30 Soal Tes)</h2>
+<div class="formula-box">Skor Akademik<sub>j</sub> = Σ(N<sub>i</sub> × SKS<sub>i</sub> × w<sub>i,j</sub>) / Σ(SKS<sub>i</sub> × w<sub>i,j</sub>) &nbsp;&nbsp;|&nbsp;&nbsp; Skor Tes<sub>j</sub> = (Jumlah Benar<sub>j</sub> / 10) × 100</div>
+<h3>1.1 Tabel Lengkap 32 Mata Kuliah (90 SKS)</h3><div style="overflow-x:auto"><table><thead><tr><th>No</th><th>Smt</th><th>Kode MK</th><th>Nama Mata Kuliah</th><th>SKS</th><th>Huruf</th><th>N<sub>i</sub></th><th>w<sub>ES</sub></th><th>SKS·w<sub>ES</sub></th><th>N·SKS·w<sub>ES</sub></th><th>w<sub>SC</sub></th><th>SKS·w<sub>SC</sub></th><th>N·SKS·w<sub>SC</sub></th><th>w<sub>JDF</sub></th><th>SKS·w<sub>JDF</sub></th><th>N·SKS·w<sub>JDF</sub></th></tr></thead><tbody>
+<tr><td class="ctr">1</td><td class="ctr">1</td><td><code>21B01C105</code></td><td>Pendidikan Pancasila</td><td class="ctr">2</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td></tr>
+<tr><td class="ctr">2</td><td class="ctr">1</td><td><code>21B01C104</code></td><td>Aljabar Linear I</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">168.750</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">253.125</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td></tr>
+<tr><td class="ctr">3</td><td class="ctr">1</td><td><code>21B01C103</code></td><td>Bahasa Indonesia</td><td class="ctr">2</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td></tr>
+<tr><td class="ctr">4</td><td class="ctr">1</td><td><code>21B01C108</code></td><td>Sistem Digital</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">243.750</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">121.875</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">146.250</td></tr>
+<tr><td class="ctr">5</td><td class="ctr">1</td><td><code>21B01C102</code></td><td>Algoritme &amp; Pemrograman Dasar</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.8</td><td class="num">2.4</td><td class="num">240.000</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">270.000</td><td class="num">0.8</td><td class="num">2.4</td><td class="num">240.000</td></tr>
+<tr><td class="ctr">6</td><td class="ctr">1</td><td><code>21B01C107</code></td><td>Bahasa Inggris</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.2</td><td class="num">0.6</td><td class="num">48.750</td><td class="num">0.2</td><td class="num">0.6</td><td class="num">48.750</td><td class="num">0.2</td><td class="num">0.6</td><td class="num">48.750</td></tr>
+<tr><td class="ctr">7</td><td class="ctr">1</td><td><code>21B10C101</code></td><td>Rangkaian Elektronika</td><td class="ctr">3</td><td class="ctr">B-</td><td class="num">68.75</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">206.250</td><td class="num">0.3</td><td class="num">0.9</td><td class="num">61.875</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">103.125</td></tr>
+<tr><td class="ctr">8</td><td class="ctr">1</td><td><code>21B01C106</code></td><td>Pengantar Teknik Komputer</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td></tr>
+<tr><td class="ctr">9</td><td class="ctr">2</td><td><code>21B01C202</code></td><td>Aljabar Linear II</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">253.125</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td></tr>
+<tr><td class="ctr">10</td><td class="ctr">2</td><td><code>21B01C207</code></td><td>Sistem Operasi</td><td class="ctr">3</td><td class="ctr">B</td><td class="num">75.00</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">157.500</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">135.000</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">202.500</td></tr>
+<tr><td class="ctr">11</td><td class="ctr">2</td><td><code>21B01C201</code></td><td>Arsitektur &amp; Organisasi Komputer</td><td class="ctr">3</td><td class="ctr">B</td><td class="num">75.00</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">225.000</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">112.500</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">157.500</td></tr>
+<tr><td class="ctr">12</td><td class="ctr">2</td><td><code>21B01C206</code></td><td>Basis Data + Lab</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.4</td><td class="num">1.2</td><td class="num">120.000</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">270.000</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td></tr>
+<tr><td class="ctr">13</td><td class="ctr">2</td><td><code>21B01C205</code></td><td>Pendidikan Agama</td><td class="ctr">2</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td></tr>
+<tr><td class="ctr">14</td><td class="ctr">2</td><td><code>21B01C204</code></td><td>Struktur Data + Lab</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">300.000</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td></tr>
+<tr><td class="ctr">15</td><td class="ctr">2</td><td><code>21B01C203</code></td><td>Pendidikan Kewarganegaraan</td><td class="ctr">2</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">18.750</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">18.750</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">18.750</td></tr>
+<tr><td class="ctr">16</td><td class="ctr">2</td><td><code>21B01C208</code></td><td>Jaringan Komputer + Lab</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">146.250</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">121.875</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">243.750</td></tr>
+<tr><td class="ctr">17</td><td class="ctr">3</td><td><code>21B01C305</code></td><td>Inovasi Teknologi</td><td class="ctr">2</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.5</td><td class="num">1.0</td><td class="num">81.250</td><td class="num">0.5</td><td class="num">1.0</td><td class="num">81.250</td><td class="num">0.5</td><td class="num">1.0</td><td class="num">81.250</td></tr>
+<tr><td class="ctr">18</td><td class="ctr">3</td><td><code>21B01C304</code></td><td>Matematika Diskrit</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">168.750</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">253.125</td><td class="num">0.8</td><td class="num">2.4</td><td class="num">225.000</td></tr>
+<tr><td class="ctr">19</td><td class="ctr">3</td><td><code>21B01C303</code></td><td>Analisis &amp; Desain Algoritme</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">300.000</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td></tr>
+<tr><td class="ctr">20</td><td class="ctr">3</td><td><code>21B01C308</code></td><td>Desain Antarmuka Pengguna</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.4</td><td class="num">1.2</td><td class="num">97.500</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">170.625</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">121.875</td></tr>
+<tr><td class="ctr">21</td><td class="ctr">3</td><td><code>21B01C302</code></td><td>Sistem Mikroprosesor + Lab</td><td class="ctr">3</td><td class="ctr">C+</td><td class="num">56.25</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">168.750</td><td class="num">0.4</td><td class="num">1.2</td><td class="num">67.500</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">101.250</td></tr>
+<tr><td class="ctr">22</td><td class="ctr">3</td><td><code>21B01C307</code></td><td>Pemrograman Web</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.4</td><td class="num">1.2</td><td class="num">112.500</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">196.875</td><td class="num">0.8</td><td class="num">2.4</td><td class="num">225.000</td></tr>
+<tr><td class="ctr">23</td><td class="ctr">3</td><td><code>21B01C301</code></td><td>Pemrograman Lanjut</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">270.000</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td></tr>
+<tr><td class="ctr">24</td><td class="ctr">3</td><td><code>21B01C306</code></td><td>Kecerdasan Buatan</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">180.000</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">300.000</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">180.000</td></tr>
+<tr><td class="ctr">25</td><td class="ctr">4</td><td><code>21B01C402</code></td><td>Statistik &amp; Probabilitas</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">140.625</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">281.250</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">168.750</td></tr>
+<tr><td class="ctr">26</td><td class="ctr">4</td><td><code>21B01C407</code></td><td>Pemrograman Mobile</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">146.250</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">170.625</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">146.250</td></tr>
+<tr><td class="ctr">27</td><td class="ctr">4</td><td><code>21B01C401</code></td><td>Etika Profesi</td><td class="ctr">2</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td><td class="num">0.1</td><td class="num">0.2</td><td class="num">20.000</td></tr>
+<tr><td class="ctr">28</td><td class="ctr">4</td><td><code>21B01C406</code></td><td>Rekayasa Perangkat Lunak</td><td class="ctr">3</td><td class="ctr">A-</td><td class="num">93.75</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">168.750</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">253.125</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">196.875</td></tr>
+<tr><td class="ctr">29</td><td class="ctr">4</td><td><code>21B01C405</code></td><td>Internet of Things (IoT)</td><td class="ctr">3</td><td class="ctr">B</td><td class="num">75.00</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">225.000</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">157.500</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">202.500</td></tr>
+<tr><td class="ctr">30</td><td class="ctr">4</td><td><code>21B01C404</code></td><td>Keamanan Informasi</td><td class="ctr">3</td><td class="ctr">B-</td><td class="num">68.75</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">103.125</td><td class="num">0.6</td><td class="num">1.8</td><td class="num">123.750</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">206.250</td></tr>
+<tr><td class="ctr">31</td><td class="ctr">4</td><td><code>21B01C403</code></td><td>Pemodelan &amp; Metode Numerik</td><td class="ctr">3</td><td class="ctr">B+</td><td class="num">81.25</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">170.625</td><td class="num">0.9</td><td class="num">2.7</td><td class="num">219.375</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">121.875</td></tr>
+<tr><td class="ctr">32</td><td class="ctr">4</td><td><code>21B01C408</code></td><td>Logika Fuzzy</td><td class="ctr">3</td><td class="ctr">A</td><td class="num">100.00</td><td class="num">0.7</td><td class="num">2.1</td><td class="num">210.000</td><td class="num">1.0</td><td class="num">3.0</td><td class="num">300.000</td><td class="num">0.5</td><td class="num">1.5</td><td class="num">150.000</td></tr>
+<tr class="total-row"><td class="ctr">∑</td><td></td><td></td><td>TOTAL (32 MK / 90 SKS)</td><td class="ctr">90</td><td></td><td></td><td></td><td class="num">53.0</td><td class="num">4539.375</td><td></td><td class="num">59.3</td><td class="num">5332.500</td><td></td><td class="num">53.3</td><td class="num">4629.375</td></tr>
+</tbody></table></div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Akademik ES-01</div><div class="val">85.6486 <small>(UI: 85.65)</small></div><div class="sub">4539.375 / 53.0 = 85.6485849...</div></div>
+      <div class="kpi"><div class="lbl">Akademik SC-02</div><div class="val">89.9241 <small>(UI: 89.92)</small></div><div class="sub">5332.500 / 59.3 = 89.9241146...</div></div>
+      <div class="kpi"><div class="lbl">Akademik JDF-03</div><div class="val">86.8551 <small>(UI: 86.86)</small></div><div class="sub">4629.375 / 53.3 = 86.8550656...</div></div>
+    </div>
+    
+<h3>1.2 Rekap Lengkap 30 Item Soal Tes Kompetensi (Database Aktual)</h3><table><thead><tr><th>Peminatan</th><th>Urutan</th><th>Kode Soal</th><th>Status Jawaban</th><th>Total Benar</th><th>Skor Tes</th></tr></thead><tbody>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#5</td><td><code>REF-ES-01-008</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#6</td><td><code>REF-ES-01-005</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#7</td><td><code>REF-ES-01-003</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#11</td><td><code>REF-ES-01-001</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#14</td><td><code>REF-ES-01-004</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#16</td><td><code>REF-ES-01-002</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#20</td><td><code>REF-ES-01-007</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#27</td><td><code>REF-ES-01-006</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#28</td><td><code>REF-ES-01-010</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>ES-01</code> Embedded System</td><td class="ctr">#30</td><td><code>REF-ES-01-009</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr"><strong>2 / 10</strong></td><td class="num"><strong>20.0000</strong></td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#1</td><td><code>REF-SC-02-004</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#2</td><td><code>REF-SC-02-005</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#3</td><td><code>REF-SC-02-002</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#4</td><td><code>REF-SC-02-001</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#8</td><td><code>REF-SC-02-006</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#9</td><td><code>REF-SC-02-008</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#17</td><td><code>REF-SC-02-009</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#18</td><td><code>REF-SC-02-003</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#25</td><td><code>REF-SC-02-007</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>SC-02</code> Sistem Cerdas</td><td class="ctr">#29</td><td><code>REF-SC-02-010</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr"><strong>5 / 10</strong></td><td class="num"><strong>50.0000</strong></td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#10</td><td><code>REF-JDF-03-008</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#12</td><td><code>REF-JDF-03-009</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#13</td><td><code>REF-JDF-03-002</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#15</td><td><code>REF-JDF-03-005</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#19</td><td><code>REF-JDF-03-010</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#21</td><td><code>REF-JDF-03-006</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#22</td><td><code>REF-JDF-03-007</code></td><td class="ctr"><span class="badge-ok">Benar (1)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#23</td><td><code>REF-JDF-03-003</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#24</td><td><code>REF-JDF-03-001</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr">—</td><td class="num">—</td></tr>
+<tr><td><code>JDF-03</code> Jaringan &amp; Digital Forensik</td><td class="ctr">#26</td><td><code>REF-JDF-03-004</code></td><td class="ctr"><span class="badge-no">Salah (0)</span></td><td class="ctr"><strong>4 / 10</strong></td><td class="num"><strong>40.0000</strong></td></tr>
+</tbody></table></section>
+<section class="card page-break"><h2>Siklus 1: Embedded System (ES-01)</h2>
+<p><strong>Masukan Crisp:</strong> Skor Akademik = <code>85.6486</code>, Skor Tes Kompetensi = <code>20.0000</code>.</p>
+<h3>Tahap 1 — Fuzzifikasi (Substitusi Semua 6 Kurva)</h3><div class="formula-box">
+<strong>Akademik:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: 85.6486 ≥ 40 → <strong>0.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: 85.6486 ≥ 80 → <strong>0.0000</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 80 ≤ 85.6486 ≤ 100 → <strong>1.0000</strong><br/>
+<strong>Tes Kompetensi:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: 0 ≤ 20.0000 ≤ 20 (tepat di bahu kanan datar trapesium) → <strong>1.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: y = 20.0000 ≤ 20 → (20 - 20)/(50 - 20) = 0 → <strong>0.0000</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 20.0000 ≤ 60 → <strong>0.0000</strong><br/>
+</div>
+<h3>Tahap 2 — Evaluasi Lengkap 9 Aturan (R1–R9, Implikasi MIN)</h3><table><thead><tr><th>Rule</th><th>Kondisi</th><th>μ<sub>Akad</sub></th><th>μ<sub>Tes</sub></th><th>α<sub>k</sub> = min</th><th>Output</th><th>Status</th></tr></thead><tbody>
+<tr><td class="ctr">R1</td><td><code>LOW</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R2</td><td><code>LOW</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R3</td><td><code>LOW</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R4</td><td><code>MEDIUM</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R5</td><td><code>MEDIUM</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R6</td><td><code>MEDIUM</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr class="active-row"><td class="ctr">R7</td><td><code>HIGH</code> AND <code>LOW</code></td><td class="ctr">1.0000</td><td class="ctr">1.0000</td><td class="ctr">1.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">AKTIF</td></tr>
+<tr><td class="ctr">R8</td><td><code>HIGH</code> AND <code>MEDIUM</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R9</td><td><code>HIGH</code> AND <code>HIGH</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+</tbody></table>
+<h3>Tahap 3 — Agregasi MAX &amp; Kurva Output</h3><div class="formula-box">
+α<sub>LOW</sub><sup>max</sup> = max(R1, R2, R4) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+α<sub>MEDIUM</sub><sup>max</sup> = max(R3, R5, R7) = max(0, 0, 1) = <strong>1.0000</strong><br/>
+α<sub>HIGH</sub><sup>max</sup> = max(R6, R8, R9) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+• Hanya himpunan MEDIUM [20, 50, 80] yang aktif dengan ketinggian penuh α_MED = 1.<br/>
+• Kurva tidak terpotong datar: sisi naik dari z = 20 hingga puncak z = 50 (μ = 1), lalu turun dari z = 50 ke z = 80.<br/>
+</div>
+<div class="chart-wrap"><svg viewBox="0 0 760 305" width="100%" role="img" aria-label="Grafik 1 — Kurva Agregasi &amp; Centroid Siklus 1: Embedded System (ES-01)" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="58" y="22" font-size="13" font-weight="700" fill="#011E60">Grafik 1 — Kurva Agregasi &amp; Centroid Siklus 1: Embedded System (ES-01)</text>
+<text x="58" y="36" font-size="10.5" fill="#475569">Akademik = 85.65, Tes = 20.00 | Aktif: R7 (α = 1.0000 -&gt; MEDIUM) | Luas (A) = 30.0000 | Momen (M) = 1500.0000 | Centroid z* = 50.00000 (50.00%)</text>
+<line x1="58" y1="253.0" x2="732" y2="253.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="257.0" text-anchor="end" font-size="10.5" fill="#475569">0.00</text>
+<line x1="58" y1="200.2" x2="732" y2="200.2" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="204.2" text-anchor="end" font-size="10.5" fill="#475569">0.25</text>
+<line x1="58" y1="147.5" x2="732" y2="147.5" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="151.5" text-anchor="end" font-size="10.5" fill="#475569">0.50</text>
+<line x1="58" y1="94.8" x2="732" y2="94.8" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="98.8" text-anchor="end" font-size="10.5" fill="#475569">0.75</text>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="46.0" text-anchor="end" font-size="10.5" fill="#475569">1.00</text>
+<line x1="58.0" y1="42" x2="58.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="58.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">0</text>
+<line x1="192.8" y1="42" x2="192.8" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="192.8" y="269" text-anchor="middle" font-size="10.5" fill="#475569">20</text>
+<line x1="327.6" y1="42" x2="327.6" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="327.6" y="269" text-anchor="middle" font-size="10.5" fill="#475569">40</text>
+<line x1="395.0" y1="42" x2="395.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="395.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">50</text>
+<line x1="462.4" y1="42" x2="462.4" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="462.4" y="269" text-anchor="middle" font-size="10.5" fill="#475569">60</text>
+<line x1="597.2" y1="42" x2="597.2" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="597.2" y="269" text-anchor="middle" font-size="10.5" fill="#475569">80</text>
+<line x1="732.0" y1="42" x2="732.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="732.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">100</text>
+<polyline points="58.0,42.0 192.8,42.0 327.6,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="192.8,253.0 395.0,42.0 597.2,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="462.4,253.0 597.2,42.0 732.0,42.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#D97706" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+<text x="64" y="38.0" font-size="10" font-weight="600" fill="#D97706">α_MED = 1.0000</text>
+<polygon points="58.0,253.0 58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 192.8,253.0 199.5,246.0 206.3,238.9 213.0,231.9 219.8,224.9 226.5,217.8 233.2,210.8 240.0,203.8 246.7,196.7 253.5,189.7 260.2,182.7 266.9,175.6 273.7,168.6 280.4,161.6 287.2,154.5 293.9,147.5 300.6,140.5 307.4,133.4 314.1,126.4 320.9,119.4 327.6,112.3 334.3,105.3 341.1,98.3 347.8,91.2 354.6,84.2 361.3,77.2 368.0,70.1 374.8,63.1 381.5,56.1 388.3,49.0 395.0,42.0 395.0,42.0 401.7,49.0 408.5,56.1 415.2,63.1 422.0,70.1 428.7,77.2 435.4,84.2 442.2,91.2 448.9,98.3 455.7,105.3 462.4,112.3 469.1,119.4 475.9,126.4 482.6,133.4 489.4,140.5 496.1,147.5 502.8,154.5 509.6,161.6 516.3,168.6 523.1,175.6 529.8,182.7 536.5,189.7 543.3,196.7 550.0,203.8 556.8,210.8 563.5,217.8 570.2,224.9 577.0,231.9 583.7,238.9 590.5,246.0 597.2,253.0 597.2,253.0 603.9,253.0 610.7,253.0 617.4,253.0 624.2,253.0 630.9,253.0 637.6,253.0 644.4,253.0 651.1,253.0 657.9,253.0 664.6,253.0 671.3,253.0 678.1,253.0 684.8,253.0 691.6,253.0 698.3,253.0 705.0,253.0 711.8,253.0 718.5,253.0 725.3,253.0 732.0,253.0 732.0,253.0" fill="#011E60" fill-opacity="0.22" stroke="none"/>
+<polyline points="58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 192.8,253.0 199.5,246.0 206.3,238.9 213.0,231.9 219.8,224.9 226.5,217.8 233.2,210.8 240.0,203.8 246.7,196.7 253.5,189.7 260.2,182.7 266.9,175.6 273.7,168.6 280.4,161.6 287.2,154.5 293.9,147.5 300.6,140.5 307.4,133.4 314.1,126.4 320.9,119.4 327.6,112.3 334.3,105.3 341.1,98.3 347.8,91.2 354.6,84.2 361.3,77.2 368.0,70.1 374.8,63.1 381.5,56.1 388.3,49.0 395.0,42.0 395.0,42.0 401.7,49.0 408.5,56.1 415.2,63.1 422.0,70.1 428.7,77.2 435.4,84.2 442.2,91.2 448.9,98.3 455.7,105.3 462.4,112.3 469.1,119.4 475.9,126.4 482.6,133.4 489.4,140.5 496.1,147.5 502.8,154.5 509.6,161.6 516.3,168.6 523.1,175.6 529.8,182.7 536.5,189.7 543.3,196.7 550.0,203.8 556.8,210.8 563.5,217.8 570.2,224.9 577.0,231.9 583.7,238.9 590.5,246.0 597.2,253.0 597.2,253.0 603.9,253.0 610.7,253.0 617.4,253.0 624.2,253.0 630.9,253.0 637.6,253.0 644.4,253.0 651.1,253.0 657.9,253.0 664.6,253.0 671.3,253.0 678.1,253.0 684.8,253.0 691.6,253.0 698.3,253.0 705.0,253.0 711.8,253.0 718.5,253.0 725.3,253.0 732.0,253.0" fill="none" stroke="#011E60" stroke-width="2.8"/>
+<line x1="58" y1="253" x2="732" y2="253" stroke="#334155" stroke-width="1.5"/>
+<line x1="58" y1="42" x2="58" y2="253" stroke="#334155" stroke-width="1.5"/>
+<circle cx="192.8" cy="253.0" r="3.5" fill="#011E60"/>
+<text x="192.8" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">20</text>
+<circle cx="395.0" cy="42.0" r="3.5" fill="#011E60"/>
+<text x="395.0" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">50</text>
+<circle cx="597.2" cy="253.0" r="3.5" fill="#011E60"/>
+<text x="597.2" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">80</text>
+<line x1="395.0" y1="42" x2="395.0" y2="253" stroke="#B38000" stroke-width="2.4" stroke-dasharray="6 3"/>
+<circle cx="395.0" cy="253.0" r="4.5" fill="#F7B700" stroke="#011E60" stroke-width="1.5"/>
+<rect x="403.0" y="48" width="108" height="22" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+<text x="457.0" y="63" text-anchor="middle" font-size="11" font-weight="700" fill="#78350F">z* = 50.00%</text>
+<text x="395.0" y="297" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">Skor Kesesuaian Output z (0 – 100)</text>
+<text x="16" y="147.5" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B" transform="rotate(-90 16 147.5)">μ_agg(z)</text>
+</svg></div>
+<h3>Tahap 4 — Defuzzifikasi Centroid (Analitik vs Numerik Δz = 0.1)</h3><table><thead><tr><th>Segmen z</th><th>Persamaan μ(z)</th><th>Luas Eksak A<sub>i</sub> = ∫μ(z)dz</th><th>Momen Eksak M<sub>i</sub> = ∫z·μ(z)dz</th></tr></thead><tbody>
+<tr><td class="ctr">[20, 50]</td><td><code>(z - 20) / 30</code></td><td class="num">15</td><td class="num">600</td></tr>
+<tr><td class="ctr">[50, 80]</td><td><code>(80 - z) / 30</code></td><td class="num">15</td><td class="num">900</td></tr>
+<tr class="total-row"><td class="ctr">TOTAL ANALITIK</td><td>z* = M / A = 50.000000</td><td class="num">30 (30.000000)</td><td class="num">1500 (1500.000000)</td></tr>
+</tbody></table>
+<div class="formula-box"><strong>Verifikasi Mesin SI-PINAT (Trapesium Δz = 0.1, 1.000 segmen):</strong> Numerator M = <code>1500.0000</code>, Denominator A = <code>30.0000</code>, z*<sub>5dp</sub> = <strong>50.00000</strong> → UI: <strong>50.00%</strong> (selisih: <code>+0.000000</code>)</div>
+</section>
+<section class="card page-break"><h2>Siklus 2: Sistem Cerdas (SC-02)</h2>
+<p><strong>Masukan Crisp:</strong> Skor Akademik = <code>89.9241</code>, Skor Tes Kompetensi = <code>50.0000</code>.</p>
+<h3>Tahap 1 — Fuzzifikasi (Substitusi Semua 6 Kurva)</h3><div class="formula-box">
+<strong>Akademik:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: 89.9241 ≥ 40 → <strong>0.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: 89.9241 ≥ 80 → <strong>0.0000</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 80 ≤ 89.9241 ≤ 100 → <strong>1.0000</strong><br/>
+<strong>Tes Kompetensi:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: 50.0000 ≥ 40 → <strong>0.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: y = 50.0000 tepat di puncak b = 50 → (50 - 20)/30 = 1 → <strong>1.0000</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 50.0000 ≤ 60 → <strong>0.0000</strong><br/>
+</div>
+<h3>Tahap 2 — Evaluasi Lengkap 9 Aturan (R1–R9, Implikasi MIN)</h3><table><thead><tr><th>Rule</th><th>Kondisi</th><th>μ<sub>Akad</sub></th><th>μ<sub>Tes</sub></th><th>α<sub>k</sub> = min</th><th>Output</th><th>Status</th></tr></thead><tbody>
+<tr><td class="ctr">R1</td><td><code>LOW</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R2</td><td><code>LOW</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R3</td><td><code>LOW</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R4</td><td><code>MEDIUM</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R5</td><td><code>MEDIUM</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R6</td><td><code>MEDIUM</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R7</td><td><code>HIGH</code> AND <code>LOW</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr class="active-row"><td class="ctr">R8</td><td><code>HIGH</code> AND <code>MEDIUM</code></td><td class="ctr">1.0000</td><td class="ctr">1.0000</td><td class="ctr">1.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">AKTIF</td></tr>
+<tr><td class="ctr">R9</td><td><code>HIGH</code> AND <code>HIGH</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+</tbody></table>
+<h3>Tahap 3 — Agregasi MAX &amp; Kurva Output</h3><div class="formula-box">
+α<sub>LOW</sub><sup>max</sup> = max(R1, R2, R4) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+α<sub>MEDIUM</sub><sup>max</sup> = max(R3, R5, R7) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+α<sub>HIGH</sub><sup>max</sup> = max(R6, R8, R9) = max(0, 1, 0) = <strong>1.0000</strong><br/>
+• Hanya himpunan HIGH [60, 80, 100, 100] yang aktif dengan ketinggian penuh α_HIGH = 1.<br/>
+• Sisi naik dimulai pada z = 60, mencapai μ = 1 di z = 80, lalu datar pada μ = 1 hingga z = 100.<br/>
+</div>
+<div class="chart-wrap"><svg viewBox="0 0 760 305" width="100%" role="img" aria-label="Grafik 2 — Kurva Agregasi &amp; Centroid Siklus 2: Sistem Cerdas (SC-02)" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="58" y="22" font-size="13" font-weight="700" fill="#011E60">Grafik 2 — Kurva Agregasi &amp; Centroid Siklus 2: Sistem Cerdas (SC-02)</text>
+<text x="58" y="36" font-size="10.5" fill="#475569">Akademik = 89.92, Tes = 50.00 | Aktif: R8 (α = 1.0000 -&gt; HIGH) | Luas (A) = 30.0000 | Momen (M) = 2533.3350 | Centroid z* = 84.44450 (84.44%)</text>
+<line x1="58" y1="253.0" x2="732" y2="253.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="257.0" text-anchor="end" font-size="10.5" fill="#475569">0.00</text>
+<line x1="58" y1="200.2" x2="732" y2="200.2" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="204.2" text-anchor="end" font-size="10.5" fill="#475569">0.25</text>
+<line x1="58" y1="147.5" x2="732" y2="147.5" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="151.5" text-anchor="end" font-size="10.5" fill="#475569">0.50</text>
+<line x1="58" y1="94.8" x2="732" y2="94.8" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="98.8" text-anchor="end" font-size="10.5" fill="#475569">0.75</text>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="46.0" text-anchor="end" font-size="10.5" fill="#475569">1.00</text>
+<line x1="58.0" y1="42" x2="58.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="58.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">0</text>
+<line x1="192.8" y1="42" x2="192.8" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="192.8" y="269" text-anchor="middle" font-size="10.5" fill="#475569">20</text>
+<line x1="327.6" y1="42" x2="327.6" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="327.6" y="269" text-anchor="middle" font-size="10.5" fill="#475569">40</text>
+<line x1="395.0" y1="42" x2="395.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="395.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">50</text>
+<line x1="462.4" y1="42" x2="462.4" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="462.4" y="269" text-anchor="middle" font-size="10.5" fill="#475569">60</text>
+<line x1="597.2" y1="42" x2="597.2" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="597.2" y="269" text-anchor="middle" font-size="10.5" fill="#475569">80</text>
+<line x1="732.0" y1="42" x2="732.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="732.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">100</text>
+<polyline points="58.0,42.0 192.8,42.0 327.6,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="192.8,253.0 395.0,42.0 597.2,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="462.4,253.0 597.2,42.0 732.0,42.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#2563EB" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+<text x="64" y="38.0" font-size="10" font-weight="600" fill="#2563EB">α_HIGH = 1.0000</text>
+<polygon points="58.0,253.0 58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 199.5,253.0 206.3,253.0 213.0,253.0 219.8,253.0 226.5,253.0 233.2,253.0 240.0,253.0 246.7,253.0 253.5,253.0 260.2,253.0 266.9,253.0 273.7,253.0 280.4,253.0 287.2,253.0 293.9,253.0 300.6,253.0 307.4,253.0 314.1,253.0 320.9,253.0 327.6,253.0 334.3,253.0 341.1,253.0 347.8,253.0 354.6,253.0 361.3,253.0 368.0,253.0 374.8,253.0 381.5,253.0 388.3,253.0 395.0,253.0 401.7,253.0 408.5,253.0 415.2,253.0 422.0,253.0 428.7,253.0 435.4,253.0 442.2,253.0 448.9,253.0 455.7,253.0 462.4,253.0 462.4,253.0 469.1,242.4 475.9,231.9 482.6,221.3 489.4,210.8 496.1,200.2 502.8,189.7 509.6,179.2 516.3,168.6 523.1,158.1 529.8,147.5 536.5,136.9 543.3,126.4 550.0,115.8 556.8,105.3 563.5,94.8 570.2,84.2 577.0,73.7 583.7,63.1 590.5,52.6 597.2,42.0 597.2,42.0 603.9,42.0 610.7,42.0 617.4,42.0 624.2,42.0 630.9,42.0 637.6,42.0 644.4,42.0 651.1,42.0 657.9,42.0 664.6,42.0 671.3,42.0 678.1,42.0 684.8,42.0 691.6,42.0 698.3,42.0 705.0,42.0 711.8,42.0 718.5,42.0 725.3,42.0 732.0,42.0 732.0,42.0 732.0,253.0" fill="#011E60" fill-opacity="0.22" stroke="none"/>
+<polyline points="58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 199.5,253.0 206.3,253.0 213.0,253.0 219.8,253.0 226.5,253.0 233.2,253.0 240.0,253.0 246.7,253.0 253.5,253.0 260.2,253.0 266.9,253.0 273.7,253.0 280.4,253.0 287.2,253.0 293.9,253.0 300.6,253.0 307.4,253.0 314.1,253.0 320.9,253.0 327.6,253.0 334.3,253.0 341.1,253.0 347.8,253.0 354.6,253.0 361.3,253.0 368.0,253.0 374.8,253.0 381.5,253.0 388.3,253.0 395.0,253.0 401.7,253.0 408.5,253.0 415.2,253.0 422.0,253.0 428.7,253.0 435.4,253.0 442.2,253.0 448.9,253.0 455.7,253.0 462.4,253.0 462.4,253.0 469.1,242.4 475.9,231.9 482.6,221.3 489.4,210.8 496.1,200.2 502.8,189.7 509.6,179.2 516.3,168.6 523.1,158.1 529.8,147.5 536.5,136.9 543.3,126.4 550.0,115.8 556.8,105.3 563.5,94.8 570.2,84.2 577.0,73.7 583.7,63.1 590.5,52.6 597.2,42.0 597.2,42.0 603.9,42.0 610.7,42.0 617.4,42.0 624.2,42.0 630.9,42.0 637.6,42.0 644.4,42.0 651.1,42.0 657.9,42.0 664.6,42.0 671.3,42.0 678.1,42.0 684.8,42.0 691.6,42.0 698.3,42.0 705.0,42.0 711.8,42.0 718.5,42.0 725.3,42.0 732.0,42.0 732.0,42.0" fill="none" stroke="#011E60" stroke-width="2.8"/>
+<line x1="58" y1="253" x2="732" y2="253" stroke="#334155" stroke-width="1.5"/>
+<line x1="58" y1="42" x2="58" y2="253" stroke="#334155" stroke-width="1.5"/>
+<circle cx="462.4" cy="253.0" r="3.5" fill="#011E60"/>
+<text x="462.4" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">60</text>
+<circle cx="597.2" cy="42.0" r="3.5" fill="#011E60"/>
+<text x="597.2" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">80</text>
+<circle cx="732.0" cy="42.0" r="3.5" fill="#011E60"/>
+<text x="732.0" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">100</text>
+<line x1="627.2" y1="42" x2="627.2" y2="253" stroke="#B38000" stroke-width="2.4" stroke-dasharray="6 3"/>
+<circle cx="627.2" cy="253.0" r="4.5" fill="#F7B700" stroke="#011E60" stroke-width="1.5"/>
+<rect x="511.2" y="48" width="108" height="22" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+<text x="565.2" y="63" text-anchor="middle" font-size="11" font-weight="700" fill="#78350F">z* = 84.44%</text>
+<text x="395.0" y="297" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">Skor Kesesuaian Output z (0 – 100)</text>
+<text x="16" y="147.5" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B" transform="rotate(-90 16 147.5)">μ_agg(z)</text>
+</svg></div>
+<h3>Tahap 4 — Defuzzifikasi Centroid (Analitik vs Numerik Δz = 0.1)</h3><table><thead><tr><th>Segmen z</th><th>Persamaan μ(z)</th><th>Luas Eksak A<sub>i</sub> = ∫μ(z)dz</th><th>Momen Eksak M<sub>i</sub> = ∫z·μ(z)dz</th></tr></thead><tbody>
+<tr><td class="ctr">[60, 80]</td><td><code>(z - 60) / 20</code></td><td class="num">10</td><td class="num">2200/3 (≈ 733.333333)</td></tr>
+<tr><td class="ctr">[80, 100]</td><td><code>1</code></td><td class="num">20</td><td class="num">1800</td></tr>
+<tr class="total-row"><td class="ctr">TOTAL ANALITIK</td><td>z* = M / A = 760/9 (≈ 84.444444)</td><td class="num">30 (30.000000)</td><td class="num">7600/3 (≈ 2533.333333)</td></tr>
+</tbody></table>
+<div class="formula-box"><strong>Verifikasi Mesin SI-PINAT (Trapesium Δz = 0.1, 1.000 segmen):</strong> Numerator M = <code>2533.3350</code>, Denominator A = <code>30.0000</code>, z*<sub>5dp</sub> = <strong>84.44450</strong> → UI: <strong>84.44%</strong> (selisih: <code>+0.000056</code>)</div>
+<h4>Contoh 6 Segmen Sampel Trapesium &amp; Bukti Selisih Galat +0.001667</h4><table><thead><tr><th>Segmen</th><th>Interval</th><th>μ(z<sub>k</sub>)</th><th>μ(z<sub>k+1</sub>)</th><th>ΔA<sub>k</sub></th><th>ΔM<sub>k</sub></th></tr></thead><tbody>
+<tr><td class="ctr">600</td><td class="ctr">[60.0, 60.1]</td><td class="num">0.0000</td><td class="num">0.0050</td><td class="num">0.000250</td><td class="num">0.015025</td></tr>
+<tr><td class="ctr">601</td><td class="ctr">[60.1, 60.2]</td><td class="num">0.0050</td><td class="num">0.0100</td><td class="num">0.000750</td><td class="num">0.045125</td></tr>
+<tr><td class="ctr">602</td><td class="ctr">[60.2, 60.3]</td><td class="num">0.0100</td><td class="num">0.0150</td><td class="num">0.001250</td><td class="num">0.075325</td></tr>
+<tr><td class="ctr">799</td><td class="ctr">[79.9, 80.0]</td><td class="num">0.9950</td><td class="num">1.0000</td><td class="num">0.099750</td><td class="num">7.975025</td></tr>
+<tr><td class="ctr">800</td><td class="ctr">[80.0, 80.1]</td><td class="num">1.0000</td><td class="num">1.0000</td><td class="num">0.100000</td><td class="num">8.005000</td></tr>
+<tr><td class="ctr">999</td><td class="ctr">[99.9, 100.0]</td><td class="num">1.0000</td><td class="num">1.0000</td><td class="num">0.100000</td><td class="num">9.995000</td></tr>
+</tbody></table><div class="formula-box">Pada [60, 80], f(z) = z·(z - 60)/20 adalah fungsi kuadratik dengan f''(z) = 1/10. Galat trapesium komposit (L = 20, Δz = 0.1): E<sub>T</sub> = (20/12)·(1/10)·(0.1)<sup>2</sup> = 1/600 ≈ <strong>+0.001667</strong> → 2533.333333 + 0.001667 = <strong>2533.335000</strong>.</div>
+</section>
+<section class="card page-break"><h2>Siklus 3: Jaringan &amp; Digital Forensik (JDF-03)</h2>
+<p><strong>Masukan Crisp:</strong> Skor Akademik = <code>86.8551</code>, Skor Tes Kompetensi = <code>40.0000</code>.</p>
+<h3>Tahap 1 — Fuzzifikasi (Substitusi Semua 6 Kurva)</h3><div class="formula-box">
+<strong>Akademik:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: 86.8551 ≥ 40 → <strong>0.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: 86.8551 ≥ 80 → <strong>0.0000</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 80 ≤ 86.8551 ≤ 100 → <strong>1.0000</strong><br/>
+<strong>Tes Kompetensi:</strong><br/>
+• μ<sub>LOW [0,0,20,40]</sub>: Titik batas d = 40 → (40 - 40)/(40 - 20) = 0 → <strong>0.0000</strong><br/>
+• μ<sub>MEDIUM [20,50,80]</sub>: 20 &lt; 40 ≤ 50 → (40 - 20)/(50 - 20) = 20/30 = 2/3 → <strong>2/3 (≈ 0.6667)</strong><br/>
+• μ<sub>HIGH [60,80,100,100]</sub>: 40.0000 ≤ 60 → <strong>0.0000</strong><br/>
+</div>
+<h3>Tahap 2 — Evaluasi Lengkap 9 Aturan (R1–R9, Implikasi MIN)</h3><table><thead><tr><th>Rule</th><th>Kondisi</th><th>μ<sub>Akad</sub></th><th>μ<sub>Tes</sub></th><th>α<sub>k</sub> = min</th><th>Output</th><th>Status</th></tr></thead><tbody>
+<tr><td class="ctr">R1</td><td><code>LOW</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R2</td><td><code>LOW</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">2/3 (≈ 0.6667)</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R3</td><td><code>LOW</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R4</td><td><code>MEDIUM</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R5</td><td><code>MEDIUM</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">2/3 (≈ 0.6667)</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R6</td><td><code>MEDIUM</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R7</td><td><code>HIGH</code> AND <code>LOW</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr class="active-row"><td class="ctr">R8</td><td><code>HIGH</code> AND <code>MEDIUM</code></td><td class="ctr">1.0000</td><td class="ctr">2/3 (≈ 0.6667)</td><td class="ctr">2/3 (≈ 0.6667)</td><td class="ctr"><code>HIGH</code></td><td class="ctr">AKTIF</td></tr>
+<tr><td class="ctr">R9</td><td><code>HIGH</code> AND <code>HIGH</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+</tbody></table>
+<h3>Tahap 3 — Agregasi MAX &amp; Kurva Output</h3><div class="formula-box">
+α<sub>LOW</sub><sup>max</sup> = max(R1, R2, R4) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+α<sub>MEDIUM</sub><sup>max</sup> = max(R3, R5, R7) = max(0, 0, 0) = <strong>0.0000</strong><br/>
+α<sub>HIGH</sub><sup>max</sup> = max(R6, R8, R9) = max(0, 2/3, 0) = <strong>2/3 (≈ 0.6667)</strong><br/>
+• Catatan presisi: kode Python mempertahankan pecahan eksak Decimal(2)/Decimal(3) (= 0.6666666...) selama agregasi dan hanya membulatkan ke 0.67/0.6667 untuk teks alasan &amp; trace.<br/>
+• Pemotongan (clipping) pada sisi naik HIGH: (z - 60) / 20 = 2/3  =&gt;  z - 60 = 40/3  =&gt;  z = 220/3 = 73.333333...<br/>
+</div>
+<div class="chart-wrap"><svg viewBox="0 0 760 305" width="100%" role="img" aria-label="Grafik 3 — Kurva Agregasi &amp; Centroid Siklus 3: Jaringan &amp; Digital Forensik (JDF-03)" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="58" y="22" font-size="13" font-weight="700" fill="#011E60">Grafik 3 — Kurva Agregasi &amp; Centroid Siklus 3: Jaringan &amp; Digital Forensik (JDF-03)</text>
+<text x="58" y="36" font-size="10.5" fill="#475569">Akademik = 86.86, Tes = 40.00 | Aktif: R8 (α = 2/3 ≈ 0.6667 -&gt; HIGH) | Luas (A) = 22.2222 | Momen (M) = 1846.9106 | Centroid z* = 83.11119 (83.11%)</text>
+<line x1="58" y1="253.0" x2="732" y2="253.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="257.0" text-anchor="end" font-size="10.5" fill="#475569">0.00</text>
+<line x1="58" y1="200.2" x2="732" y2="200.2" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="204.2" text-anchor="end" font-size="10.5" fill="#475569">0.25</text>
+<line x1="58" y1="147.5" x2="732" y2="147.5" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="151.5" text-anchor="end" font-size="10.5" fill="#475569">0.50</text>
+<line x1="58" y1="94.8" x2="732" y2="94.8" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="98.8" text-anchor="end" font-size="10.5" fill="#475569">0.75</text>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="46.0" text-anchor="end" font-size="10.5" fill="#475569">1.00</text>
+<line x1="58.0" y1="42" x2="58.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="58.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">0</text>
+<line x1="192.8" y1="42" x2="192.8" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="192.8" y="269" text-anchor="middle" font-size="10.5" fill="#475569">20</text>
+<line x1="327.6" y1="42" x2="327.6" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="327.6" y="269" text-anchor="middle" font-size="10.5" fill="#475569">40</text>
+<line x1="395.0" y1="42" x2="395.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="395.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">50</text>
+<line x1="462.4" y1="42" x2="462.4" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="462.4" y="269" text-anchor="middle" font-size="10.5" fill="#475569">60</text>
+<line x1="597.2" y1="42" x2="597.2" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="597.2" y="269" text-anchor="middle" font-size="10.5" fill="#475569">80</text>
+<line x1="732.0" y1="42" x2="732.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="732.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">100</text>
+<polyline points="58.0,42.0 192.8,42.0 327.6,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="192.8,253.0 395.0,42.0 597.2,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="462.4,253.0 597.2,42.0 732.0,42.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="58" y1="112.3" x2="732" y2="112.3" stroke="#2563EB" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+<text x="64" y="108.3" font-size="10" font-weight="600" fill="#2563EB">α_HIGH = 0.6667</text>
+<polygon points="58.0,253.0 58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 199.5,253.0 206.3,253.0 213.0,253.0 219.8,253.0 226.5,253.0 233.2,253.0 240.0,253.0 246.7,253.0 253.5,253.0 260.2,253.0 266.9,253.0 273.7,253.0 280.4,253.0 287.2,253.0 293.9,253.0 300.6,253.0 307.4,253.0 314.1,253.0 320.9,253.0 327.6,253.0 334.3,253.0 341.1,253.0 347.8,253.0 354.6,253.0 361.3,253.0 368.0,253.0 374.8,253.0 381.5,253.0 388.3,253.0 395.0,253.0 401.7,253.0 408.5,253.0 415.2,253.0 422.0,253.0 428.7,253.0 435.4,253.0 442.2,253.0 448.9,253.0 455.7,253.0 462.4,253.0 462.4,253.0 469.1,242.4 475.9,231.9 482.6,221.3 489.4,210.8 496.1,200.2 502.8,189.7 509.6,179.2 516.3,168.6 523.1,158.1 529.8,147.5 536.5,136.9 543.3,126.4 550.0,115.8 552.3,112.3 556.8,112.3 563.5,112.3 570.2,112.3 577.0,112.3 583.7,112.3 590.5,112.3 597.2,112.3 603.9,112.3 610.7,112.3 617.4,112.3 624.2,112.3 630.9,112.3 637.6,112.3 644.4,112.3 651.1,112.3 657.9,112.3 664.6,112.3 671.3,112.3 678.1,112.3 684.8,112.3 691.6,112.3 698.3,112.3 705.0,112.3 711.8,112.3 718.5,112.3 725.3,112.3 732.0,112.3 732.0,112.3 732.0,253.0" fill="#011E60" fill-opacity="0.22" stroke="none"/>
+<polyline points="58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 199.5,253.0 206.3,253.0 213.0,253.0 219.8,253.0 226.5,253.0 233.2,253.0 240.0,253.0 246.7,253.0 253.5,253.0 260.2,253.0 266.9,253.0 273.7,253.0 280.4,253.0 287.2,253.0 293.9,253.0 300.6,253.0 307.4,253.0 314.1,253.0 320.9,253.0 327.6,253.0 334.3,253.0 341.1,253.0 347.8,253.0 354.6,253.0 361.3,253.0 368.0,253.0 374.8,253.0 381.5,253.0 388.3,253.0 395.0,253.0 401.7,253.0 408.5,253.0 415.2,253.0 422.0,253.0 428.7,253.0 435.4,253.0 442.2,253.0 448.9,253.0 455.7,253.0 462.4,253.0 462.4,253.0 469.1,242.4 475.9,231.9 482.6,221.3 489.4,210.8 496.1,200.2 502.8,189.7 509.6,179.2 516.3,168.6 523.1,158.1 529.8,147.5 536.5,136.9 543.3,126.4 550.0,115.8 552.3,112.3 556.8,112.3 563.5,112.3 570.2,112.3 577.0,112.3 583.7,112.3 590.5,112.3 597.2,112.3 603.9,112.3 610.7,112.3 617.4,112.3 624.2,112.3 630.9,112.3 637.6,112.3 644.4,112.3 651.1,112.3 657.9,112.3 664.6,112.3 671.3,112.3 678.1,112.3 684.8,112.3 691.6,112.3 698.3,112.3 705.0,112.3 711.8,112.3 718.5,112.3 725.3,112.3 732.0,112.3 732.0,112.3" fill="none" stroke="#011E60" stroke-width="2.8"/>
+<line x1="58" y1="253" x2="732" y2="253" stroke="#334155" stroke-width="1.5"/>
+<line x1="58" y1="42" x2="58" y2="253" stroke="#334155" stroke-width="1.5"/>
+<circle cx="462.4" cy="253.0" r="3.5" fill="#011E60"/>
+<text x="462.4" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">60</text>
+<circle cx="552.3" cy="112.3" r="3.5" fill="#011E60"/>
+<text x="552.3" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">73.33</text>
+<circle cx="732.0" cy="112.3" r="3.5" fill="#011E60"/>
+<text x="732.0" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">100</text>
+<line x1="618.2" y1="42" x2="618.2" y2="253" stroke="#B38000" stroke-width="2.4" stroke-dasharray="6 3"/>
+<circle cx="618.2" cy="253.0" r="4.5" fill="#F7B700" stroke="#011E60" stroke-width="1.5"/>
+<rect x="502.2" y="48" width="108" height="22" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+<text x="556.2" y="63" text-anchor="middle" font-size="11" font-weight="700" fill="#78350F">z* = 83.11%</text>
+<text x="395.0" y="297" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">Skor Kesesuaian Output z (0 – 100)</text>
+<text x="16" y="147.5" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B" transform="rotate(-90 16 147.5)">μ_agg(z)</text>
+</svg></div>
+<h3>Tahap 4 — Defuzzifikasi Centroid (Analitik vs Numerik Δz = 0.1)</h3><table><thead><tr><th>Segmen z</th><th>Persamaan μ(z)</th><th>Luas Eksak A<sub>i</sub> = ∫μ(z)dz</th><th>Momen Eksak M<sub>i</sub> = ∫z·μ(z)dz</th></tr></thead><tbody>
+<tr><td class="ctr">[60, 220/3]</td><td><code>(z - 60) / 20</code></td><td class="num">40/9 (≈ 4.444444)</td><td class="num">24800/81 (≈ 306.172840)</td></tr>
+<tr><td class="ctr">[220/3, 100]</td><td><code>2/3</code></td><td class="num">160/9 (≈ 17.777778)</td><td class="num">41600/27 (≈ 1540.740741)</td></tr>
+<tr class="total-row"><td class="ctr">TOTAL ANALITIK</td><td>z* = M / A = 748/9 (≈ 83.111111)</td><td class="num">200/9 (≈ 22.222222)</td><td class="num">149600/81 (≈ 1846.913580)</td></tr>
+</tbody></table>
+<div class="formula-box"><strong>Verifikasi Mesin SI-PINAT (Trapesium Δz = 0.1, 1.000 segmen):</strong> Numerator M = <code>1846.9106</code>, Denominator A = <code>22.2222</code>, z*<sub>5dp</sub> = <strong>83.11119</strong> → UI: <strong>83.11%</strong> (selisih: <code>+0.000079</code>)</div>
+</section>
+<section class="card"><h2>Bab 3 — Pemeringkatan Akhir, Tie-Breaker 4 Tingkat, &amp; Matriks Saran</h2><table><thead><tr><th>Rank</th><th>Kode</th><th>Peminatan</th><th>Akademik</th><th>Tes</th><th>Aturan Aktif</th><th>Kesesuaian 5dp</th><th>UI</th></tr></thead><tbody>
+<tr><td class="ctr"><strong>1</strong></td><td class="ctr"><code>SC-02</code></td><td>Sistem Cerdas</td><td class="num">89.9241 (89.92)</td><td class="num">50.0000 (50.00)</td><td class="ctr"><code>R8 (1.00)</code></td><td class="num">84.44450</td><td class="ctr"><strong>84.44%</strong></td></tr>
+<tr><td class="ctr"><strong>2</strong></td><td class="ctr"><code>JDF-03</code></td><td>Jaringan &amp; Digital Forensik</td><td class="num">86.8551 (86.86)</td><td class="num">40.0000 (40.00)</td><td class="ctr"><code>R8 (0.67)</code></td><td class="num">83.11119</td><td class="ctr"><strong>83.11%</strong></td></tr>
+<tr><td class="ctr"><strong>3</strong></td><td class="ctr"><code>ES-01</code></td><td>Embedded System</td><td class="num">85.6486 (85.65)</td><td class="num">20.0000 (20.00)</td><td class="ctr"><code>R7 (1.00)</code></td><td class="num">50.00000</td><td class="ctr"><strong>50.00%</strong></td></tr>
+</tbody></table><p><strong>Urutan Tie-Breaker:</strong> <code>(-suitabilityScoreExact, -competencyScoreExact, -academicScoreExact, specializationCode)</code>. Hasil: <code>hasTie = false</code>, <code>preferenceStatus = SANGAT_SESUAI</code>, <code>gapToTop = 0.00%</code>.</p>
+<h3>3.1 Matriks 9 Cabang Generator Saran (<code>_build_advice</code>)</h3><table><thead><tr><th>Akademik</th><th>Tes</th><th>Pola Saran Sistem</th><th>Pada Simulasi Ini</th></tr></thead><tbody>
+<tr><td class="ctr">&lt; 60</td><td class="ctr">&lt; 60</td><td>Nilai mata kuliah dan skor tes masih rendah; konsultasikan dengan Dosen PA.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">&lt; 60</td><td class="ctr">&gt;= 70</td><td>Hasil tes sudah kuat, namun nilai mata kuliah terkait masih perlu ditingkatkan.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">&lt; 60</td><td class="ctr">60 – 69.99</td><td>Skor tes cukup, namun nilai mata kuliah terkait masih rendah dan perlu ditingkatkan.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">&gt;= 70</td><td class="ctr">&lt; 60</td><td>Nilai mata kuliah sudah tinggi, namun hasil tes kompetensinya masih rendah.</td><td class="ctr">**`ES-01`, `SC-02`, `JDF-03`**</td></tr>
+<tr><td class="ctr">60 – 69.99</td><td class="ctr">&lt; 60</td><td>Nilai mata kuliah cukup, namun hasil tes kompetensinya masih rendah; perlu pendalaman materi.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">60 – 69.99</td><td class="ctr">60 – 69.99</td><td>Capaian akademik dan tes cukup seimbang, namun masih berpeluang ditingkatkan.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">60 – 69.99</td><td class="ctr">&gt;= 70</td><td>Hasil tes sudah kuat dan nilai mata kuliah cukup baik; pertahankan konsistensi belajar.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">&gt;= 70</td><td class="ctr">60 – 69.99</td><td>Nilai mata kuliah sudah tinggi dengan skor tes cukup; perkuat latihan teknis.</td><td class="ctr">—</td></tr>
+<tr><td class="ctr">&gt;= 70</td><td class="ctr">&gt;= 70</td><td>Konsistensi nilai dan kompetensi Anda pada jalur ini sudah baik.</td><td class="ctr">*(Bonus: Tes=70 pada SC-02)*</td></tr>
+</tbody></table></section>
+<section class="card page-break"><h2>Bab 4 — Bonus Simulasi Kasus Overlap Multi-Aturan (ES-01: Akademik 85.6486, Tes 30.0000)</h2>
+<div class="formula-box"><strong>Fuzzifikasi Tes y = 30.00:</strong> μ<sub>LOW</sub>(30) = (40 - 30)/20 = <strong>0.5000</strong> | μ<sub>MEDIUM</sub>(30) = (30 - 20)/30 = <strong>1/3 (≈ 0.3333)</strong> | μ<sub>HIGH</sub>(30) = 0.0000<br/><strong>Titik Batas Kurva Gabungan:</strong> (z - 20)/30 = 0.5 ⇒ <strong>z = 35</strong> | (80 - z)/30 = 0.5 ⇒ <strong>z = 65</strong> | (z - 60)/20 = 1/3 ⇒ <strong>z = 66.6667</strong> | Titik potong turun MEDIUM vs HIGH: (80 - z)/30 = 1/3 ⇒ <strong>z = 70</strong>.</div>
+<table><thead><tr><th>Rule</th><th>Kondisi</th><th>μ<sub>Akad</sub></th><th>μ<sub>Tes</sub></th><th>α<sub>k</sub> = min</th><th>Output</th><th>Status</th></tr></thead><tbody>
+<tr><td class="ctr">R1</td><td><code>LOW</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.5000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R2</td><td><code>LOW</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">1/3 (≈ 0.3333)</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R3</td><td><code>LOW</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R4</td><td><code>MEDIUM</code> AND <code>LOW</code></td><td class="ctr">0.0000</td><td class="ctr">0.5000</td><td class="ctr">0.0000</td><td class="ctr"><code>LOW</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R5</td><td><code>MEDIUM</code> AND <code>MEDIUM</code></td><td class="ctr">0.0000</td><td class="ctr">1/3 (≈ 0.3333)</td><td class="ctr">0.0000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr><td class="ctr">R6</td><td><code>MEDIUM</code> AND <code>HIGH</code></td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+<tr class="active-row"><td class="ctr">R7</td><td><code>HIGH</code> AND <code>LOW</code></td><td class="ctr">1.0000</td><td class="ctr">0.5000</td><td class="ctr">0.5000</td><td class="ctr"><code>MEDIUM</code></td><td class="ctr">AKTIF</td></tr>
+<tr class="active-row"><td class="ctr">R8</td><td><code>HIGH</code> AND <code>MEDIUM</code></td><td class="ctr">1.0000</td><td class="ctr">1/3 (≈ 0.3333)</td><td class="ctr">1/3 (≈ 0.3333)</td><td class="ctr"><code>HIGH</code></td><td class="ctr">AKTIF</td></tr>
+<tr><td class="ctr">R9</td><td><code>HIGH</code> AND <code>HIGH</code></td><td class="ctr">1.0000</td><td class="ctr">0.0000</td><td class="ctr">0.0000</td><td class="ctr"><code>HIGH</code></td><td class="ctr">Tidak aktif</td></tr>
+</tbody></table>
+<div class="chart-wrap"><svg viewBox="0 0 760 305" width="100%" role="img" aria-label="Grafik 4 — Bonus Kasus Overlap Multi-Aturan: Embedded System (Tes = 30.00)" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="58" y="22" font-size="13" font-weight="700" fill="#011E60">Grafik 4 — Bonus Kasus Overlap Multi-Aturan: Embedded System (Tes = 30.00)</text>
+<text x="58" y="36" font-size="10.5" fill="#475569">Akademik = 85.65, Tes = 30.00 | Aktif: R7 (0.50 -&gt; MED) + R8 (0.33 -&gt; HIGH) | Luas (A) = 30.8333 | Momen (M) = 1852.7783 | Centroid z* = 60.09011 (60.09%)</text>
+<line x1="58" y1="253.0" x2="732" y2="253.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="257.0" text-anchor="end" font-size="10.5" fill="#475569">0.00</text>
+<line x1="58" y1="200.2" x2="732" y2="200.2" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="204.2" text-anchor="end" font-size="10.5" fill="#475569">0.25</text>
+<line x1="58" y1="147.5" x2="732" y2="147.5" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="151.5" text-anchor="end" font-size="10.5" fill="#475569">0.50</text>
+<line x1="58" y1="94.8" x2="732" y2="94.8" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="98.8" text-anchor="end" font-size="10.5" fill="#475569">0.75</text>
+<line x1="58" y1="42.0" x2="732" y2="42.0" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="50" y="46.0" text-anchor="end" font-size="10.5" fill="#475569">1.00</text>
+<line x1="58.0" y1="42" x2="58.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="58.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">0</text>
+<line x1="192.8" y1="42" x2="192.8" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="192.8" y="269" text-anchor="middle" font-size="10.5" fill="#475569">20</text>
+<line x1="327.6" y1="42" x2="327.6" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="327.6" y="269" text-anchor="middle" font-size="10.5" fill="#475569">40</text>
+<line x1="395.0" y1="42" x2="395.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="395.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">50</text>
+<line x1="462.4" y1="42" x2="462.4" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="462.4" y="269" text-anchor="middle" font-size="10.5" fill="#475569">60</text>
+<line x1="597.2" y1="42" x2="597.2" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="597.2" y="269" text-anchor="middle" font-size="10.5" fill="#475569">80</text>
+<line x1="732.0" y1="42" x2="732.0" y2="253" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+<text x="732.0" y="269" text-anchor="middle" font-size="10.5" fill="#475569">100</text>
+<polyline points="58.0,42.0 192.8,42.0 327.6,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="192.8,253.0 395.0,42.0 597.2,253.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<polyline points="462.4,253.0 597.2,42.0 732.0,42.0" fill="none" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="58" y1="147.5" x2="732" y2="147.5" stroke="#D97706" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+<text x="64" y="143.5" font-size="10" font-weight="600" fill="#D97706">α_MED = 0.5000</text>
+<line x1="58" y1="182.7" x2="732" y2="182.7" stroke="#2563EB" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+<text x="64" y="178.7" font-size="10" font-weight="600" fill="#2563EB">α_HIGH = 0.3333</text>
+<polygon points="58.0,253.0 58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 192.8,253.0 199.5,246.0 206.3,238.9 213.0,231.9 219.8,224.9 226.5,217.8 233.2,210.8 240.0,203.8 246.7,196.7 253.5,189.7 260.2,182.7 266.9,175.6 273.7,168.6 280.4,161.6 287.2,154.5 293.9,147.5 293.9,147.5 300.6,147.5 307.4,147.5 314.1,147.5 320.9,147.5 327.6,147.5 334.3,147.5 341.1,147.5 347.8,147.5 354.6,147.5 361.3,147.5 368.0,147.5 374.8,147.5 381.5,147.5 388.3,147.5 395.0,147.5 401.7,147.5 408.5,147.5 415.2,147.5 422.0,147.5 428.7,147.5 435.4,147.5 442.2,147.5 448.9,147.5 455.7,147.5 462.4,147.5 469.1,147.5 475.9,147.5 482.6,147.5 489.4,147.5 496.1,147.5 496.1,147.5 502.8,154.5 509.6,161.6 516.3,168.6 523.1,175.6 529.8,182.7 529.8,182.7 536.5,182.7 543.3,182.7 550.0,182.7 556.8,182.7 563.5,182.7 570.2,182.7 577.0,182.7 583.7,182.7 590.5,182.7 597.2,182.7 603.9,182.7 610.7,182.7 617.4,182.7 624.2,182.7 630.9,182.7 637.6,182.7 644.4,182.7 651.1,182.7 657.9,182.7 664.6,182.7 671.3,182.7 678.1,182.7 684.8,182.7 691.6,182.7 698.3,182.7 705.0,182.7 711.8,182.7 718.5,182.7 725.3,182.7 732.0,182.7 732.0,182.7 732.0,253.0" fill="#011E60" fill-opacity="0.22" stroke="none"/>
+<polyline points="58.0,253.0 64.7,253.0 71.5,253.0 78.2,253.0 85.0,253.0 91.7,253.0 98.4,253.0 105.2,253.0 111.9,253.0 118.7,253.0 125.4,253.0 132.1,253.0 138.9,253.0 145.6,253.0 152.4,253.0 159.1,253.0 165.8,253.0 172.6,253.0 179.3,253.0 186.1,253.0 192.8,253.0 192.8,253.0 199.5,246.0 206.3,238.9 213.0,231.9 219.8,224.9 226.5,217.8 233.2,210.8 240.0,203.8 246.7,196.7 253.5,189.7 260.2,182.7 266.9,175.6 273.7,168.6 280.4,161.6 287.2,154.5 293.9,147.5 293.9,147.5 300.6,147.5 307.4,147.5 314.1,147.5 320.9,147.5 327.6,147.5 334.3,147.5 341.1,147.5 347.8,147.5 354.6,147.5 361.3,147.5 368.0,147.5 374.8,147.5 381.5,147.5 388.3,147.5 395.0,147.5 401.7,147.5 408.5,147.5 415.2,147.5 422.0,147.5 428.7,147.5 435.4,147.5 442.2,147.5 448.9,147.5 455.7,147.5 462.4,147.5 469.1,147.5 475.9,147.5 482.6,147.5 489.4,147.5 496.1,147.5 496.1,147.5 502.8,154.5 509.6,161.6 516.3,168.6 523.1,175.6 529.8,182.7 529.8,182.7 536.5,182.7 543.3,182.7 550.0,182.7 556.8,182.7 563.5,182.7 570.2,182.7 577.0,182.7 583.7,182.7 590.5,182.7 597.2,182.7 603.9,182.7 610.7,182.7 617.4,182.7 624.2,182.7 630.9,182.7 637.6,182.7 644.4,182.7 651.1,182.7 657.9,182.7 664.6,182.7 671.3,182.7 678.1,182.7 684.8,182.7 691.6,182.7 698.3,182.7 705.0,182.7 711.8,182.7 718.5,182.7 725.3,182.7 732.0,182.7 732.0,182.7" fill="none" stroke="#011E60" stroke-width="2.8"/>
+<line x1="58" y1="253" x2="732" y2="253" stroke="#334155" stroke-width="1.5"/>
+<line x1="58" y1="42" x2="58" y2="253" stroke="#334155" stroke-width="1.5"/>
+<circle cx="192.8" cy="253.0" r="3.5" fill="#011E60"/>
+<text x="192.8" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">20</text>
+<circle cx="293.9" cy="147.5" r="3.5" fill="#011E60"/>
+<text x="293.9" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">35</text>
+<circle cx="496.1" cy="147.5" r="3.5" fill="#011E60"/>
+<text x="496.1" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">65</text>
+<circle cx="529.8" cy="182.7" r="3.5" fill="#011E60"/>
+<text x="529.8" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">70</text>
+<circle cx="732.0" cy="182.7" r="3.5" fill="#011E60"/>
+<text x="732.0" y="283" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">100</text>
+<line x1="463.0" y1="42" x2="463.0" y2="253" stroke="#B38000" stroke-width="2.4" stroke-dasharray="6 3"/>
+<circle cx="463.0" cy="253.0" r="4.5" fill="#F7B700" stroke="#011E60" stroke-width="1.5"/>
+<rect x="471.0" y="48" width="108" height="22" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+<text x="525.0" y="63" text-anchor="middle" font-size="11" font-weight="700" fill="#78350F">z* = 60.09%</text>
+<text x="395.0" y="297" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">Skor Kesesuaian Output z (0 – 100)</text>
+<text x="16" y="147.5" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B" transform="rotate(-90 16 147.5)">μ_agg(z)</text>
+</svg></div>
+
+    <table>
+      <thead><tr><th>Segmen z</th><th>Persamaan μ(z)</th><th>Luas Eksak A<sub>i</sub> = ∫μ(z)dz</th><th>Momen Eksak M<sub>i</sub> = ∫z·μ(z)dz</th></tr></thead>
+      <tbody>
+        <tr><td class="ctr">[20, 35]</td><td><code>(z - 20) / 30</code></td><td class="num">15/4 (3.750000)</td><td class="num">225/2 (112.500000)</td></tr>
+        <tr><td class="ctr">[35, 65]</td><td><code>0.5 (1/2)</code></td><td class="num">15 (15.000000)</td><td class="num">750 (750.000000)</td></tr>
+        <tr><td class="ctr">[65, 70]</td><td><code>(80 - z) / 30</code></td><td class="num">25/12 (2.083333)</td><td class="num">2525/18 (140.277778)</td></tr>
+        <tr><td class="ctr">[70, 100]</td><td><code>1/3</code></td><td class="num">10 (10.000000)</td><td class="num">850 (850.000000)</td></tr>
+        <tr class="total-row"><td class="ctr">TOTAL ANALITIK</td><td>z* = 6670/111 ≈ 60.090090</td><td class="num">185/6 (≈ 30.833333)</td><td class="num">16675/9 (≈ 1852.777778)</td></tr>
+      </tbody>
+    </table>
+    
+<div class="formula-box"><strong>Verifikasi Mesin SI-PINAT (Δz = 0.1):</strong> Numerator M = <code>1852.7783</code>, Denominator A = <code>30.8333</code>, z*<sub>5dp</sub> = <strong>60.09011</strong> → UI: <strong>60.09%</strong> (selisih: <code>+0.000020</code>)</div></section>
+<section class="card"><h2>Bab 5 — Ringkasan Validasi Analitik Eksak vs Numerik Trapesium (Δz = 0.1)</h2><table><thead><tr><th>Kasus</th><th>A<sub>analitik</sub></th><th>A<sub>num</sub></th><th>M<sub>analitik</sub></th><th>M<sub>num</sub></th><th>z*<sub>analitik</sub></th><th>z*<sub>num</sub> (5dp)</th><th>UI</th><th>Galat |Δz*|</th></tr></thead><tbody>
+<tr><td>Siklus 1: `ES-01` (85.6486, 20)</td><td class="num">30.000000</td><td class="num">30.0000</td><td class="num">1500.000000</td><td class="num">1500.0000</td><td class="num">50.000000</td><td class="num"><strong>50.00000</strong></td><td class="ctr"><strong>50.00%</strong></td><td class="num"><code>0.000000</code></td></tr>
+<tr><td>Siklus 2: `SC-02` (89.9241, 50)</td><td class="num">30.000000</td><td class="num">30.0000</td><td class="num">2533.333333</td><td class="num">2533.3350</td><td class="num">84.444444</td><td class="num"><strong>84.44450</strong></td><td class="ctr"><strong>84.44%</strong></td><td class="num"><code>0.000056</code></td></tr>
+<tr><td>Siklus 3: `JDF-03` (86.8551, 40)</td><td class="num">22.222222</td><td class="num">22.2222</td><td class="num">1846.913580</td><td class="num">1846.9106</td><td class="num">83.111111</td><td class="num"><strong>83.11119</strong></td><td class="ctr"><strong>83.11%</strong></td><td class="num"><code>0.000079</code></td></tr>
+<tr><td>Bonus Overlap: `ES-01` (85.6486, 30)</td><td class="num">30.833333</td><td class="num">30.8333</td><td class="num">1852.777778</td><td class="num">1852.7783</td><td class="num">60.090090</td><td class="num"><strong>60.09011</strong></td><td class="ctr"><strong>60.09%</strong></td><td class="num"><code>0.000020</code></td></tr>
+</tbody></table></section></div></body></html>

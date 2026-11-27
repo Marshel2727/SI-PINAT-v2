@@ -14,6 +14,16 @@ class LoginRequest(StrictBaseModel):
     password: str
 
 
+class RegisterRequest(StrictBaseModel):
+    accessKey: str
+    nim: str
+    fullName: str
+    className: str | None = None
+    angkatan: int = 2025
+    semester: int = 4
+    password: str
+
+
 class PreferencePatchRequest(StrictBaseModel):
     preferredCode: str
 
