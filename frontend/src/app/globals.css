@@ -1359,9 +1359,8 @@ table.data-table tbody tr:nth-child(even) {
 
 .q-num-btn.current {
   background: var(--navy);
-  border-color: var(--navy);
+  border: 2px solid var(--gold);
   color: #ffffff;
-  box-shadow: inset 0 -3px 0 var(--gold);
 }
 
 /* Modal & Onboarding Spotlight */
@@ -2059,11 +2058,11 @@ table.data-table tbody tr:nth-child(even) {
   color: #ffffff;
 }
 
-.admin-nav-link[aria-current="page"] {
-  background: rgba(247, 183, 0, 0.18);
-  color: #ffffff;
+.admin-nav-link[aria-current="page"],
+.admin-nav-link[aria-current="page"]:hover {
+  background: var(--gold);
+  color: var(--navy-deep);
   font-weight: 700;
-  box-shadow: inset 4px 0 0 var(--gold);
 }
 
 @media (min-width: 860px) {
@@ -2634,7 +2633,6 @@ dialog.admin-dialog::backdrop {
   max-width: 380px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--navy);
   border-radius: 10px;
   padding: 24px;
   box-shadow: 0 14px 32px -12px rgba(1, 30, 96, 0.16);
