@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   UserCog,
   Users,
+  X,
 } from "lucide-react";
 import { adminFetch } from "@/lib/adminApi";
 import type { AdminProfile } from "@/lib/adminTypes";
@@ -101,73 +102,94 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
   return (
     <AdminSessionContext.Provider value={{ admin, setAdmin: onAdminChange }}>
       <div className="admin-shell">
-        <header className="admin-header">
-          <div className="admin-header-inner">
+        <header className="admin-sidebar">
+          <div className="admin-sidebar-top">
             <Link href="/admin" className="admin-brand">
               <span className="admin-brand-mark" aria-hidden="true">
                 SP
               </span>
               <span>
                 <span className="admin-brand-title">SI-PINAT</span>
-                <span className="admin-brand-sub">Admin TEKOM UNM</span>
+                <span className="admin-brand-sub">Admin TEKOM</span>
               </span>
             </Link>
 
-            <nav
-              id={navId}
-              ref={navRef}
-              aria-label="Navigasi Admin"
-              popover="auto"
-              className={`admin-nav${fallbackOpen ? " :popover-open" : ""}`}
-              onToggle={(e) => {
-                const nextState = (e.nativeEvent as ToggleEvent).newState;
-                setPopoverOpen(nextState === "open");
-              }}
+            <button
+              type="button"
+              className="admin-nav-toggle"
+              popoverTarget={navId}
+              aria-controls={navId}
+              aria-expanded={popoverOpen || fallbackOpen}
+              onClick={handleMenuClick}
             >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = item.exact
-                  ? pathname === item.href
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="admin-nav-link"
-                    aria-current={active ? "page" : undefined}
-                    onClick={closeNavPopover}
-                  >
-                    <Icon size={14} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+              <Menu size={15} aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          </div>
 
-            <div className="admin-header-actions">
+          <nav
+            id={navId}
+            ref={navRef}
+            aria-label="Navigasi Admin"
+            popover="auto"
+            className={`admin-nav${fallbackOpen ? " :popover-open" : ""}`}
+            onToggle={(e) => {
+              const nextState = (e.nativeEvent as ToggleEvent).newState;
+              setPopoverOpen(nextState === "open");
+            }}
+          >
+            <div className="admin-nav-drawer-head">
+              <span>Menu Admin</span>
               <button
                 type="button"
-                className="admin-nav-toggle"
-                popoverTarget={navId}
-                aria-controls={navId}
-                aria-expanded={popoverOpen || fallbackOpen}
-                onClick={handleMenuClick}
+                className="admin-nav-close"
+                aria-label="Tutup menu"
+                onClick={closeNavPopover}
               >
-                <Menu size={15} aria-hidden="true" />
-                <span>Menu</span>
-              </button>
-
-              <button
-                type="button"
-                className="admin-logout-btn"
-                disabled={loggingOut}
-                onClick={() => void handleLogout()}
-                title={`Keluar (${admin.fullName})`}
-              >
-                <LogOut size={14} aria-hidden="true" />
-                <span>{loggingOut ? "…" : "Keluar"}</span>
+                <X size={15} aria-hidden="true" />
               </button>
             </div>
+
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="admin-nav-link"
+                  aria-current={active ? "page" : undefined}
+                  onClick={closeNavPopover}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="admin-sidebar-foot">
+            <div className="admin-sidebar-user">
+              <span className="admin-sidebar-user-name" title={admin.fullName}>
+                {admin.fullName}
+              </span>
+              <span className="admin-sidebar-user-email" title={admin.email}>
+                {admin.email}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="admin-logout-btn"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              title={`Keluar (${admin.fullName})`}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>{loggingOut ? "…" : "Keluar"}</span>
+            </button>
           </div>
         </header>
 
