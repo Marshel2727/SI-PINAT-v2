@@ -1,0 +1,208 @@
+import type { SpecializationCode } from "./curriculum";
+import type { LockedScoreItem, RecommendationItem, StudentProfile } from "./types";
+
+export interface AdminProfile {
+  id: number;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type AdminWorkflowStatus = "NOT_STARTED" | "GRADES_READY" | "TESTING" | "COMPLETED";
+
+export type AdminPreferenceStatus = "SANGAT_SESUAI" | "EVALUASI_MINAT" | "TANPA_PREFERENSI";
+
+export interface AdminStudentListItem {
+  id: number;
+  nim: string;
+  fullName: string;
+  prodi: string;
+  className: string | null;
+  angkatan: number;
+  semester: number;
+  workflowStatus: AdminWorkflowStatus;
+  testLocked: boolean;
+  preferredSpecializationCode: SpecializationCode | null;
+  topSpecializationCode: SpecializationCode | null;
+  topSpecializationName: string | null;
+  topSuitabilityScore: number | null;
+  preferenceStatus: AdminPreferenceStatus | null;
+  gradesCount: number;
+  lastCalculatedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminDashboardSummary {
+  totalStudents: number;
+  tekomStudents: number;
+  completedCount: number;
+  inProgressCount: number;
+  notStartedCount: number;
+  totalCourses: number;
+  totalQuestions: number;
+  totalRules: number;
+}
+
+export interface AdminTopDistributionItem {
+  code: SpecializationCode;
+  name: string;
+  count: number;
+  percentage: number;
+}
+
+export interface AdminPreferenceStats {
+  sangatSesuai: number;
+  evaluasiMinat: number;
+  tanpaPreferensi: number;
+}
+
+export interface AdminDashboardPayload {
+  summary: AdminDashboardSummary;
+  topDistribution: AdminTopDistributionItem[];
+  preferenceStats: AdminPreferenceStats;
+  recentAssessments: AdminStudentListItem[];
+}
+
+export interface AdminStudentsPagePayload {
+  items: AdminStudentListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface AdminCreateStudentInput {
+  nim: string;
+  fullName: string;
+  prodi?: string;
+  className?: string | null;
+  angkatan?: number;
+  semester?: number;
+  password: string;
+}
+
+export interface AdminUpdateStudentInput {
+  fullName?: string;
+  prodi?: string;
+  className?: string | null;
+  angkatan?: number;
+  semester?: number;
+}
+
+export interface AdminStudentGradeItem {
+  courseCode: string;
+  letterGrade: string;
+  gradePoints: number;
+  normalizedScore: number;
+  source: string;
+}
+
+export interface AdminStudentTestItem {
+  orderNo: number;
+  questionCode: string;
+  specializationCode: SpecializationCode;
+  isCorrect: boolean | null;
+  answeredAt: string | null;
+}
+
+export interface AdminPreferenceComparison {
+  preferredCode: SpecializationCode;
+  preferredName: string;
+  status: "SANGAT_SESUAI" | "EVALUASI_MINAT";
+  gapToTop: number;
+}
+
+export interface AdminStudentAssessmentPayload {
+  student: StudentProfile & { id: number };
+  grades: AdminStudentGradeItem[];
+  testItems: AdminStudentTestItem[];
+  lockedTestScores: LockedScoreItem[];
+  recommendations: RecommendationItem[];
+  preferenceComparison: AdminPreferenceComparison | null;
+}
+
+export interface AdminReferenceSpecialization {
+  code: SpecializationCode;
+  name: string;
+  shortName: string;
+  tagline: string;
+}
+
+export interface AdminReferenceCourse {
+  no: number;
+  code: string;
+  name: string;
+  semester: number;
+  credits: number;
+  weights: Record<string, number>;
+}
+
+export interface AdminReferenceQuestion {
+  code: string;
+  specializationCode: SpecializationCode;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  correctLetter: string;
+}
+
+export interface AdminReferenceFuzzySet {
+  code: string;
+  labelId: string;
+  shape: string;
+  points: number[];
+}
+
+export interface AdminReferenceFuzzyRule {
+  code: string;
+  academic: string;
+  competency: string;
+  output: string;
+  description: string;
+}
+
+export interface AdminReferencePayload {
+  specializations: AdminReferenceSpecialization[];
+  courses: AdminReferenceCourse[];
+  questions: AdminReferenceQuestion[];
+  fuzzySets: AdminReferenceFuzzySet[];
+  fuzzyRules: AdminReferenceFuzzyRule[];
+}
+
+export interface AdminSimulatorTrackInput {
+  specializationCode: SpecializationCode;
+  academicScore: number;
+  competencyScore: number;
+}
+
+export interface AdminSimulatorRequest {
+  tracks: AdminSimulatorTrackInput[];
+  preferredCode?: SpecializationCode | null;
+}
+
+export interface AdminSimulatorResult {
+  recommendations: RecommendationItem[];
+  topCodes: SpecializationCode[];
+  hasTie: boolean;
+  preferenceStatus: string;
+  gapToTop: number | null;
+}
+
+export interface AdminAuditLogItem {
+  id: number;
+  adminEmail: string | null;
+  adminName: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  detail: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface ApiEnvelope<T> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+}

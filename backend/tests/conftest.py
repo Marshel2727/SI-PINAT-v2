@@ -6,8 +6,14 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.cli.seed import seed_admin
 from app.core.config import get_settings
-from app.core.security import hash_password, login_rate_limiter, register_rate_limiter
+from app.core.security import (
+    admin_rate_limiter,
+    hash_password,
+    login_rate_limiter,
+    register_rate_limiter,
+)
 from app.db.models import Base, Student
 from app.db.session import get_db
 from app.main import create_app
@@ -62,6 +68,7 @@ def db_session() -> Generator[Session, None, None]:
             ]
         )
         session.commit()
+        seed_admin(session)
         yield session
     finally:
         session.close()
@@ -74,6 +81,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     get_settings.cache_clear()
     login_rate_limiter.clear()
     register_rate_limiter.clear()
+    admin_rate_limiter.clear()
     app = create_app()
 
     def _override_get_db() -> Generator[Session, None, None]:
@@ -85,4 +93,5 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     app.dependency_overrides.clear()
     login_rate_limiter.clear()
     register_rate_limiter.clear()
+    admin_rate_limiter.clear()
     get_settings.cache_clear()

@@ -347,17 +347,16 @@ def _build_advice(spec_name: str, academic: Decimal, competency: Decimal) -> str
     return f"Konsistensi nilai dan kompetensi Anda pada jalur {spec_name} sudah baik."
 
 
-def compute_full_recommendations(
-    grades_by_course_code: Mapping[str, Decimal | int | float | str],
+def compute_recommendations_from_track_scores(
+    academic_scores: Mapping[str, Decimal | int | float | str],
     competency_scores: Mapping[str, Decimal | int | float | str],
     preferred_code: str | None,
 ) -> dict[str, Any]:
     """Compute Mamdani recommendations, exact tie-breaker ranks, and preference comparison."""
-    academic_scores = compute_academic_scores_by_track(grades_by_course_code)
     raw_items: list[dict[str, Any]] = []
 
     for spec in SPECIALIZATIONS:
-        acad_4dp = academic_scores[spec.code]
+        acad_4dp = round_dec(academic_scores.get(spec.code, _ZERO), 4)
         comp_4dp = round_dec(competency_scores.get(spec.code, _ZERO), 4)
         trace, acad_q, comp_q, suit_5dp = _evaluate_mamdani_core(acad_4dp, comp_4dp)
 
@@ -445,3 +444,17 @@ def compute_full_recommendations(
         "preferenceStatus": preference_status,
         "gapToTop": gap_to_top,
     }
+
+
+def compute_full_recommendations(
+    grades_by_course_code: Mapping[str, Decimal | int | float | str],
+    competency_scores: Mapping[str, Decimal | int | float | str],
+    preferred_code: str | None,
+) -> dict[str, Any]:
+    """Compute weighted academic scores from grades and evaluate full Mamdani recommendations."""
+    academic_scores = compute_academic_scores_by_track(grades_by_course_code)
+    return compute_recommendations_from_track_scores(
+        academic_scores,
+        competency_scores,
+        preferred_code,
+    )

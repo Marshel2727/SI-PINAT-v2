@@ -1,0 +1,231 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy.orm import Session
+
+from app.core.security import (
+    clear_admin_session_cookie,
+    get_admin_session_token_from_request,
+    get_client_ip,
+    require_admin,
+    set_admin_session_cookie,
+)
+from app.db.models import AdminUser
+from app.db.session import get_db
+from app.schemas.admin import (
+    AdminLoginRequest,
+    AdminProfilePatchRequest,
+    AdminResetPasswordRequest,
+    AdminSimulatorRequest,
+    AdminStudentCreateRequest,
+    AdminStudentPatchRequest,
+)
+from app.services.admin_service import (
+    admin_login,
+    admin_logout,
+    create_student,
+    delete_student,
+    export_students_xlsx,
+    get_dashboard_summary,
+    get_reference_data,
+    get_student_assessment,
+    list_audit_logs,
+    list_students,
+    reset_student_password,
+    reset_student_test,
+    run_simulator,
+    serialize_admin_profile,
+    update_admin_profile,
+    update_student,
+)
+
+admin_router = APIRouter(prefix="/api/admin")
+
+
+@admin_router.post("/auth/login")
+def post_admin_login(
+    body: AdminLoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    raw_token, data = admin_login(
+        db,
+        body.email,
+        body.password,
+        get_client_ip(request),
+        request.headers.get("user-agent"),
+    )
+    set_admin_session_cookie(response, raw_token)
+    return {"ok": True, "data": data}
+
+
+@admin_router.post("/auth/logout")
+def post_admin_logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    raw_token = get_admin_session_token_from_request(request)
+    admin_logout(db, raw_token, get_client_ip(request))
+    clear_admin_session_cookie(response)
+    response.headers["Clear-Site-Data"] = '"cookies", "storage", "cache"'
+    return {"ok": True, "data": {"loggedOut": True}}
+
+
+@admin_router.get("/me")
+def get_admin_me(admin: AdminUser = Depends(require_admin)) -> dict[str, Any]:
+    return {"ok": True, "data": {"admin": serialize_admin_profile(admin)}}
+
+
+@admin_router.patch("/profile")
+def patch_admin_profile(
+    body: AdminProfilePatchRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = update_admin_profile(db, admin, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.get("/dashboard")
+def get_admin_dashboard(
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": get_dashboard_summary(db)}
+
+
+@admin_router.get("/export/xlsx")
+def get_admin_export_xlsx(
+    search: str = Query(""),
+    status: str = Query(""),
+    prodi: str = Query(""),
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    del admin
+    xlsx_bytes = export_students_xlsx(db, search=search, status=status, prodi=prodi)
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="rekap-sipinat-v2.xlsx"'},
+    )
+
+
+@admin_router.get("/students")
+def get_admin_students(
+    search: str = Query(""),
+    status: str = Query(""),
+    prodi: str = Query(""),
+    page: int = Query(1, ge=1),
+    pageSize: int = Query(20, ge=1, le=100),
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    data = list_students(
+        db,
+        search=search,
+        status=status,
+        prodi=prodi,
+        page=page,
+        page_size=pageSize,
+    )
+    return {"ok": True, "data": data}
+
+
+@admin_router.post("/students", status_code=201)
+def post_admin_student(
+    body: AdminStudentCreateRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = create_student(db, admin, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.patch("/students/{student_id}")
+def patch_admin_student(
+    student_id: int,
+    body: AdminStudentPatchRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = update_student(db, admin, student_id, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.post("/students/{student_id}/reset-password")
+def post_admin_reset_password(
+    student_id: int,
+    body: AdminResetPasswordRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = reset_student_password(
+        db, admin, student_id, body.newPassword, get_client_ip(request)
+    )
+    return {"ok": True, "data": data}
+
+
+@admin_router.post("/students/{student_id}/reset-test")
+def post_admin_reset_test(
+    student_id: int,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = reset_student_test(db, admin, student_id, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.delete("/students/{student_id}")
+def delete_admin_student(
+    student_id: int,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = delete_student(db, admin, student_id, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.get("/students/{student_id}/assessment")
+def get_admin_student_assessment(
+    student_id: int,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": get_student_assessment(db, student_id)}
+
+
+@admin_router.get("/reference")
+def get_admin_reference(admin: AdminUser = Depends(require_admin)) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": get_reference_data()}
+
+
+@admin_router.post("/simulator")
+def post_admin_simulator(
+    body: AdminSimulatorRequest,
+    admin: AdminUser = Depends(require_admin),
+) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": run_simulator(body)}
+
+
+@admin_router.get("/audit-logs")
+def get_admin_audit_logs(
+    limit: int = Query(100, ge=1, le=500),
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": list_audit_logs(db, limit=limit)}

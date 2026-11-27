@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.db.models import Student, StudentSession
+from app.db.models import AdminSession, AdminUser, Student, StudentSession
 from app.db.session import get_db
 
 _password_hasher = PasswordHasher()
@@ -63,23 +63,39 @@ def generate_session_token() -> tuple[str, str]:
     return raw_token, hash_session_token(raw_token)
 
 
-def get_session_cookie_name(cfg: Settings | None = None) -> str:
+def _cookie_name_for(base_name: str, cfg: Settings | None = None) -> str:
     active_cfg = cfg or get_settings()
-    return "__Host-sipinat_session" if active_cfg.cookie_secure else "sipinat_session"
+    return f"__Host-{base_name}" if active_cfg.cookie_secure else base_name
+
+
+def get_session_cookie_name(cfg: Settings | None = None) -> str:
+    return _cookie_name_for("sipinat_session", cfg)
+
+
+def get_admin_session_cookie_name(cfg: Settings | None = None) -> str:
+    return _cookie_name_for("sipinat_admin_session", cfg)
 
 
 def get_session_token_from_request(request: Request, cfg: Settings | None = None) -> str | None:
     cookie_name = get_session_cookie_name(cfg)
     token = request.cookies.get(cookie_name)
-    if token:
-        return token
-    return None
+    return token or None
 
 
-def set_session_cookie(response: Response, token: str, cfg: Settings | None = None) -> None:
+def get_admin_session_token_from_request(
+    request: Request, cfg: Settings | None = None
+) -> str | None:
+    cookie_name = get_admin_session_cookie_name(cfg)
+    token = request.cookies.get(cookie_name)
+    return token or None
+
+
+def _set_cookie(
+    response: Response, cookie_name: str, token: str, cfg: Settings | None = None
+) -> None:
     active_cfg = cfg or get_settings()
     response.set_cookie(
-        key=get_session_cookie_name(active_cfg),
+        key=cookie_name,
         value=token,
         max_age=active_cfg.session_ttl_days * 86400,
         httponly=True,
@@ -89,15 +105,31 @@ def set_session_cookie(response: Response, token: str, cfg: Settings | None = No
     )
 
 
-def clear_session_cookie(response: Response, cfg: Settings | None = None) -> None:
+def _clear_cookie(response: Response, cookie_name: str, cfg: Settings | None = None) -> None:
     active_cfg = cfg or get_settings()
     response.delete_cookie(
-        key=get_session_cookie_name(active_cfg),
+        key=cookie_name,
         path="/",
         httponly=True,
         samesite="lax",
         secure=active_cfg.cookie_secure,
     )
+
+
+def set_session_cookie(response: Response, token: str, cfg: Settings | None = None) -> None:
+    _set_cookie(response, get_session_cookie_name(cfg), token, cfg)
+
+
+def clear_session_cookie(response: Response, cfg: Settings | None = None) -> None:
+    _clear_cookie(response, get_session_cookie_name(cfg), cfg)
+
+
+def set_admin_session_cookie(response: Response, token: str, cfg: Settings | None = None) -> None:
+    _set_cookie(response, get_admin_session_cookie_name(cfg), token, cfg)
+
+
+def clear_admin_session_cookie(response: Response, cfg: Settings | None = None) -> None:
+    _clear_cookie(response, get_admin_session_cookie_name(cfg), cfg)
 
 
 class LoginRateLimiter:
@@ -153,6 +185,10 @@ register_rate_limiter = LoginRateLimiter(
     max_attempts=_cfg.login_rate_limit,
     window_seconds=_cfg.login_rate_window_seconds,
 )
+admin_rate_limiter = LoginRateLimiter(
+    max_attempts=_cfg.login_rate_limit,
+    window_seconds=_cfg.login_rate_window_seconds,
+)
 
 
 def get_client_ip(request: Request) -> str:
@@ -200,3 +236,35 @@ def require_tekom_student(
         )
 
     return student
+
+
+def require_admin(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> AdminUser:
+    """Validate active AdminSession cookie and enforce active administrator flag."""
+    token = get_admin_session_token_from_request(request)
+    if not token:
+        raise AppError(401, "Sesi admin tidak ditemukan atau telah berakhir. Silakan masuk kembali.")
+
+    token_hash = hash_session_token(token)
+    now = utcnow_naive()
+
+    stmt = (
+        select(AdminUser)
+        .join(AdminSession, AdminSession.admin_user_id == AdminUser.id)
+        .where(
+            AdminSession.token_hash == token_hash,
+            AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
+        )
+        .limit(1)
+    )
+    admin = db.execute(stmt).scalar_one_or_none()
+    if admin is None:
+        raise AppError(401, "Sesi admin tidak valid atau telah kedaluwarsa. Silakan masuk kembali.")
+
+    if not admin.is_active:
+        raise AppError(403, "Akun administrator tidak aktif.")
+
+    return admin

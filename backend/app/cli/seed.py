@@ -4,8 +4,9 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.models import Student
+from app.db.models import AdminUser, Student
 from app.db.session import SessionLocal
 
 _SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "students_seed.json"
@@ -60,9 +61,48 @@ def seed_students(db: Session | None = None) -> int:
     return processed
 
 
+def seed_admin(db: Session | None = None) -> int:
+    """Idempotently seed the default admin account without overwriting modified credentials/profile."""
+    cfg = get_settings()
+    email = cfg.admin_default_email.strip().lower()
+    full_name = cfg.admin_default_name.strip() or "Administrator Prodi TEKOM"
+    password = cfg.admin_default_password
+    if not email or not password:
+        return 0
+
+    owns_session = db is None
+    session = db or SessionLocal()
+    created = 0
+
+    try:
+        existing = session.execute(
+            select(AdminUser).where(AdminUser.email == email).limit(1)
+        ).scalar_one_or_none()
+        if existing is None:
+            session.add(
+                AdminUser(
+                    email=email,
+                    full_name=full_name,
+                    password_hash=hash_password(password),
+                    is_active=True,
+                )
+            )
+            session.commit()
+            created = 1
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        if owns_session:
+            session.close()
+
+    return created
+
+
 def main() -> None:
     count = seed_students()
-    print(f"Seeded/updated {count} student accounts.")
+    admin_count = seed_admin()
+    print(f"Seeded/updated {count} student accounts and created {admin_count} admin account(s).")
 
 
 if __name__ == "__main__":

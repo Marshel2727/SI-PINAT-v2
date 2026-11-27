@@ -1,0 +1,293 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { Download, RefreshCw, Users } from "lucide-react";
+import {
+  adminFetch,
+  AdminApiError,
+  buildAdminExportUrl,
+  formatAdminDate,
+  preferenceStatusLabel,
+  workflowStatusBadgeClass,
+  workflowStatusLabel,
+} from "@/lib/adminApi";
+import type { AdminDashboardPayload } from "@/lib/adminTypes";
+
+export default function AdminDashboardPage() {
+  const tableHeadingId = useId();
+  const [data, setData] = useState<AdminDashboardPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  async function loadDashboard() {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await adminFetch<AdminDashboardPayload>("/dashboard");
+      setData(res);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof AdminApiError ? err.message : "Gagal memuat ringkasan dashboard."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadDashboard();
+  }, []);
+
+  if (loading && !data) {
+    return (
+      <div className="admin-card">
+        <span style={{ color: "var(--text-muted)" }}>Memuat ringkasan asesmen…</span>
+      </div>
+    );
+  }
+
+  if (errorMsg && !data) {
+    return (
+      <div className="notice notice-danger" role="alert">
+        {errorMsg}
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  const { summary, topDistribution, preferenceStats, recentAssessments } = data;
+  const completedPct =
+    summary.totalStudents > 0
+      ? Math.round((summary.completedCount / summary.totalStudents) * 100)
+      : 0;
+  const prefTotal =
+    preferenceStats.sangatSesuai +
+    preferenceStats.evaluasiMinat +
+    preferenceStats.tanpaPreferensi;
+
+  return (
+    <>
+      <div className="admin-page-head">
+        <div>
+          <h1 className="admin-page-title">Ringkasan Asesmen</h1>
+          <p className="admin-page-sub">Pemantauan status mahasiswa dan hasil peminatan TEKOM UNM</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => void loadDashboard()}
+            disabled={loading}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Muat Ulang</span>
+          </button>
+          <a className="btn btn-gold btn-sm" href={buildAdminExportUrl()}>
+            <Download size={14} aria-hidden="true" />
+            <span>Ekspor .XLSX</span>
+          </a>
+          <Link href="/admin/mahasiswa" className="btn btn-primary btn-sm">
+            <Users size={14} aria-hidden="true" />
+            <span>Mahasiswa</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <section className="admin-kpi-grid" aria-label="Ringkasan KPI">
+        <article className="admin-kpi-card">
+          <span className="admin-kpi-label">Total Mahasiswa</span>
+          <strong className="admin-kpi-value mono">{summary.totalStudents}</strong>
+          <span className="admin-kpi-meta">TEKOM: {summary.tekomStudents}</span>
+        </article>
+        <article className="admin-kpi-card">
+          <span className="admin-kpi-label">Asesmen Selesai</span>
+          <strong className="admin-kpi-value mono">{summary.completedCount}</strong>
+          <span className="admin-kpi-meta">{completedPct}% dari total</span>
+        </article>
+        <article className="admin-kpi-card">
+          <span className="admin-kpi-label">Dalam Proses</span>
+          <strong className="admin-kpi-value mono">{summary.inProgressCount}</strong>
+          <span className="admin-kpi-meta">Belum mulai: {summary.notStartedCount}</span>
+        </article>
+        <article className="admin-kpi-card">
+          <span className="admin-kpi-label">Basis Referensi</span>
+          <strong className="admin-kpi-value mono">
+            {summary.totalCourses} / {summary.totalQuestions}
+          </strong>
+          <span className="admin-kpi-meta">
+            {summary.totalCourses} MK · {summary.totalQuestions} Soal · {summary.totalRules} Aturan
+          </span>
+        </article>
+      </section>
+
+      {/* Track Distribution & Preference Consistency */}
+      <div className="grid-2">
+        <section className="admin-card">
+          <h2 className="admin-card-title">Distribusi Rekomendasi Utama</h2>
+          <div style={{ display: "grid", gap: 12 }}>
+            {topDistribution.map((track) => (
+              <div key={track.code} style={{ display: "grid", gap: 5 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: 12.5,
+                  }}
+                >
+                  <span>
+                    <strong style={{ color: "var(--navy)" }}>{track.name}</strong>{" "}
+                    <span className="mono" style={{ color: "var(--text-muted)" }}>
+                      ({track.code})
+                    </span>
+                  </span>
+                  <span className="mono" style={{ fontWeight: 700 }}>
+                    {track.count} ({track.percentage.toFixed(1)}%)
+                  </span>
+                </div>
+                <div className="admin-bar-track" aria-hidden="true">
+                  <div
+                    className="admin-bar-fill"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, track.percentage))}%`,
+                      background:
+                        track.code === "ES-01"
+                          ? "var(--navy)"
+                          : track.code === "SC-02"
+                            ? "var(--periwinkle)"
+                            : "var(--gold-deep)",
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="admin-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
+          <h2 className="admin-card-title" style={{ marginBottom: 0 }}>
+            Konsistensi Preferensi Awal
+          </h2>
+          <div style={{ display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="badge badge-success">Sangat Sesuai</span>
+              <strong className="mono">
+                {preferenceStats.sangatSesuai}
+                {prefTotal > 0
+                  ? ` (${Math.round((preferenceStats.sangatSesuai / prefTotal) * 100)}%)`
+                  : ""}
+              </strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="badge badge-gold">Evaluasi Minat</span>
+              <strong className="mono">
+                {preferenceStats.evaluasiMinat}
+                {prefTotal > 0
+                  ? ` (${Math.round((preferenceStats.evaluasiMinat / prefTotal) * 100)}%)`
+                  : ""}
+              </strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="badge admin-badge-muted">Tanpa Preferensi</span>
+              <strong className="mono">
+                {preferenceStats.tanpaPreferensi}
+                {prefTotal > 0
+                  ? ` (${Math.round((preferenceStats.tanpaPreferensi / prefTotal) * 100)}%)`
+                  : ""}
+              </strong>
+            </div>
+          </div>
+
+          <details className="admin-details">
+            <summary>Keterangan Status Preferensi</summary>
+            <div>
+              <strong>Sangat Sesuai</strong> berarti pilihan awal mahasiswa sama dengan peringkat #1
+              Mamdani; <strong>Evaluasi Minat</strong> menandakan ada jalur lain dengan skor lebih
+              tinggi untuk didiskusikan bersama PA.
+            </div>
+          </details>
+        </section>
+      </div>
+
+      {/* Recent Assessments */}
+      <section className="admin-card" style={{ display: "grid", gap: 10 }}>
+        <div className="admin-toolbar">
+          <h2 id={tableHeadingId} className="admin-card-title" style={{ margin: 0 }}>
+            Asesmen Terbaru
+          </h2>
+          <Link href="/admin/mahasiswa" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--navy)" }}>
+            Lihat semua →
+          </Link>
+        </div>
+
+        <div
+          className="admin-table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-labelledby={tableHeadingId}
+        >
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>NIM</th>
+                <th>Nama</th>
+                <th>Prodi / Kelas</th>
+                <th>Status</th>
+                <th>Rekomendasi</th>
+                <th>Skor</th>
+                <th>Preferensi</th>
+                <th>Diperbarui</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentAssessments.length === 0 ? (
+                <tr>
+                  <td colSpan={8} data-label="Info" style={{ textAlign: "center", color: "var(--text-muted)" }}>
+                    Belum ada data asesmen terbaru.
+                  </td>
+                </tr>
+              ) : (
+                recentAssessments.map((s) => (
+                  <tr key={s.id}>
+                    <td data-label="NIM" className="mono">
+                      <Link
+                        href={`/admin/mahasiswa/${s.id}`}
+                        style={{ color: "var(--navy)", fontWeight: 700, textDecoration: "none" }}
+                      >
+                        {s.nim}
+                      </Link>
+                    </td>
+                    <td data-label="Nama">
+                      <strong>{s.fullName}</strong>
+                    </td>
+                    <td data-label="Prodi / Kelas">
+                      {s.prodi} {s.className ? `· ${s.className}` : ""}
+                    </td>
+                    <td data-label="Status">
+                      <span className={workflowStatusBadgeClass(s.workflowStatus)}>
+                        {workflowStatusLabel(s.workflowStatus)}
+                      </span>
+                    </td>
+                    <td data-label="Rekomendasi">
+                      {s.topSpecializationName ?? "-"}
+                    </td>
+                    <td data-label="Skor" className="mono">
+                      {s.topSuitabilityScore !== null ? `${s.topSuitabilityScore.toFixed(2)}%` : "-"}
+                    </td>
+                    <td data-label="Preferensi">{preferenceStatusLabel(s.preferenceStatus)}</td>
+                    <td data-label="Diperbarui" className="mono">
+                      {formatAdminDate(s.lastCalculatedAt ?? s.updatedAt)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}

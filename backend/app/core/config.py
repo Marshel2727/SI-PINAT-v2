@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT: int = 10
     LOGIN_RATE_WINDOW_SECONDS: int = 300
     REGISTER_ACCESS_KEY: str = ""
+    ADMIN_DEFAULT_EMAIL: str = "admin@tekom.unm.ac.id"
+    ADMIN_DEFAULT_PASSWORD: str = "admin-tekom-2026"
+    ADMIN_DEFAULT_NAME: str = "Administrator Prodi TEKOM"
 
     @property
     def db_host(self) -> str:
@@ -76,6 +79,18 @@ class Settings(BaseSettings):
     @property
     def register_access_key(self) -> str:
         return self.REGISTER_ACCESS_KEY
+
+    @property
+    def admin_default_email(self) -> str:
+        return self.ADMIN_DEFAULT_EMAIL
+
+    @property
+    def admin_default_password(self) -> str:
+        return self.ADMIN_DEFAULT_PASSWORD
+
+    @property
+    def admin_default_name(self) -> str:
+        return self.ADMIN_DEFAULT_NAME
 
     @property
     def database_url(self) -> str:

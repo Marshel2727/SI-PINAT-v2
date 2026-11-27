@@ -5,6 +5,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
 
+from app.api.admin_routes import admin_router
 from app.api.routes import router as api_router
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=500)
 
     app.include_router(api_router)
+    app.include_router(admin_router)
     return app
 
 
