@@ -5,8 +5,16 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const cookieStore = await cookies();
-  const hasSessionCookie =
+  const hasStudentSession =
     cookieStore.has("sipinat_session") || cookieStore.has("__Host-sipinat_session");
+  const hasAdminSession =
+    cookieStore.has("sipinat_admin_session") || cookieStore.has("__Host-sipinat_admin_session");
 
-  return <PublicLandingPage isAuthenticated={hasSessionCookie} />;
+  const sessionRole: "student" | "admin" | null = hasStudentSession
+    ? "student"
+    : hasAdminSession
+      ? "admin"
+      : null;
+
+  return <PublicLandingPage sessionRole={sessionRole} />;
 }

@@ -80,15 +80,21 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
-export function PublicLandingPage({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "admin" | null }) {
   const totalCredits = COURSES.reduce((sum, course) => sum + course.credits, 0);
-  const primaryHref = isAuthenticated ? "/workspace" : "/login";
-  const primaryLabel = isAuthenticated ? "Buka Workspace" : "Masuk Mahasiswa";
+  const primaryHref =
+    sessionRole === "student" ? "/workspace" : sessionRole === "admin" ? "/admin" : "/login";
+  const primaryLabel =
+    sessionRole === "student"
+      ? "Buka Workspace"
+      : sessionRole === "admin"
+        ? "Buka Panel Admin"
+        : "Masuk";
   const currentYear = new Date().getFullYear();
 
   return (
     <div className="pub-page">
-      <PublicNavbar isAuthenticated={isAuthenticated} />
+      <PublicNavbar sessionRole={sessionRole} />
 
       <main>
         {/* Hero */}
@@ -585,9 +591,11 @@ export function PublicLandingPage({ isAuthenticated }: { isAuthenticated: boolea
             <div className="pub-cta-box">
               <div>
                 <h2 className="pub-cta-title">
-                  {isAuthenticated
+                  {sessionRole === "student"
                     ? "Lanjutkan Evaluasi Peminatan Anda"
-                    : "Siap Mengetahui Peminatan yang Paling Sesuai?"}
+                    : sessionRole === "admin"
+                      ? "Kelola Data & Evaluasi di Panel Admin"
+                      : "Siap Mengetahui Peminatan yang Paling Sesuai?"}
                 </h2>
                 <p className="pub-cta-desc">
                   Masuk ke workspace mahasiswa untuk melengkapi nilai 32 mata kuliah Semester 1–4,

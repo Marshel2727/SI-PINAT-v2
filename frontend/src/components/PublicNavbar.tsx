@@ -13,15 +13,21 @@ const NAV_LINKS = [
 ] as const;
 
 export interface PublicNavbarProps {
-  isAuthenticated: boolean;
+  sessionRole: "student" | "admin" | null;
 }
 
-export function PublicNavbar({ isAuthenticated }: PublicNavbarProps) {
+export function PublicNavbar({ sessionRole }: PublicNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const ctaHref = isAuthenticated ? "/workspace" : "/login";
-  const ctaLabel = isAuthenticated ? "Buka Workspace" : "Masuk Mahasiswa";
+  const ctaHref =
+    sessionRole === "student" ? "/workspace" : sessionRole === "admin" ? "/admin" : "/login";
+  const ctaLabel =
+    sessionRole === "student"
+      ? "Buka Workspace"
+      : sessionRole === "admin"
+        ? "Buka Panel Admin"
+        : "Masuk";
 
   useEffect(() => {
     if (!mobileOpen) return;

@@ -9,7 +9,7 @@ import { SPECIALIZATIONS } from "@/lib/curriculum";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [nim, setNim] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,17 +21,28 @@ export default function LoginPage() {
     setErrorMsg(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/auth/login", {
+      const cleaned = identifier.trim();
+      const isAdminEmail = cleaned.includes("@");
+      const endpoint = isAdminEmail ? "/api/admin/auth/login" : "/api/auth/login";
+      const payload = isAdminEmail ? { email: cleaned, password } : { nim: cleaned, password };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nim, password }),
+        credentials: "include",
+        body: JSON.stringify(payload),
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setErrorMsg(json.error || "Login gagal.");
+      let json: { ok?: boolean; error?: string } | null = null;
+      try {
+        json = (await res.json()) as { ok?: boolean; error?: string };
+      } catch {
+        json = null;
+      }
+      if (!res.ok || !json?.ok) {
+        setErrorMsg(json?.error || "Login gagal.");
         return;
       }
-      router.push("/workspace");
+      router.push(isAdminEmail ? "/admin" : "/workspace");
       router.refresh();
     } catch {
       setErrorMsg("Gagal terhubung ke server.");
@@ -74,14 +85,13 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="login-concept-form">
           <div className="pill-field">
             <input
-              id="nim-input"
+              id="login-identifier"
               type="text"
-              inputMode="numeric"
               autoComplete="username"
-              aria-label="NIM Mahasiswa"
-              placeholder="NIM Mahasiswa"
-              value={nim}
-              onChange={(e) => setNim(e.target.value)}
+              aria-label="NIM Mahasiswa atau Email Admin"
+              placeholder="NIM Mahasiswa / Email Admin"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               required
               autoFocus
             />
@@ -113,7 +123,7 @@ export default function LoginPage() {
           </div>
 
           <div className="login-concept-note">
-            Khusus Mahasiswa Prodi Teknik Komputer UNM
+            Mahasiswa (NIM) &amp; Admin Prodi Teknik Komputer UNM
           </div>
 
           {errorMsg && (
