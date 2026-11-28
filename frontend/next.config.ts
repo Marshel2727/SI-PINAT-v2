@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/workspace",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      },
+      {
         source: "/register",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
       },

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Info, Lock, User, X } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Home, Info, Lock, User, X } from "lucide-react";
 import { LoginTrackArtwork } from "@/components/LoginTrackArtwork";
 import { SPECIALIZATIONS } from "@/lib/curriculum";
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
         setErrorMsg(json.error || "Login gagal.");
         return;
       }
-      router.push("/");
+      router.push("/workspace");
       router.refresh();
     } catch {
       setErrorMsg("Gagal terhubung ke server.");
@@ -45,7 +46,7 @@ export default function LoginPage() {
       <LoginTrackArtwork />
 
       {/* Identitas Ringkas Kiri Atas dengan Logo Resmi UNM */}
-      <div className="login-concept-brand">
+      <Link href="/" className="login-concept-brand" style={{ textDecoration: "none" }}>
         <img
           src="/images/logo-unm-dark.png"
           alt="Logo Universitas Negeri Makassar"
@@ -59,7 +60,7 @@ export default function LoginPage() {
           <div className="login-concept-brand-title">SI-PINAT</div>
           <div className="login-concept-brand-sub">TEKNIK KOMPUTER - UNM</div>
         </div>
-      </div>
+      </Link>
 
       {/* Kartu Login Navy di Tengah */}
       <section className="login-concept-card" aria-labelledby="login-heading">
@@ -127,7 +128,18 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ textAlign: "center", marginTop: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 16,
+            marginTop: 14,
+          }}
+        >
+          <Link href="/" className="login-about-trigger" style={{ textDecoration: "none" }}>
+            <Home size={14} /> Beranda
+          </Link>
           <button
             type="button"
             className="login-about-trigger"

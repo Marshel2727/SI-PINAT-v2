@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, HelpCircle, Lock, LogOut, Settings, User } from "lucide-react";
+import { Check, ChevronDown, HelpCircle, Home, Lock, LogOut, Settings, User } from "lucide-react";
 import { SPECIALIZATIONS, type SpecializationCode } from "@/lib/curriculum";
 import type { StudentDashboardPayload } from "@/lib/types";
 import { TranscriptManager } from "./TranscriptManager";
@@ -182,7 +183,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
       {/* Header Navy + Garis Bawah Gold */}
       <header className="topbar no-print">
         <div className="topbar-inner">
-          <div className="brand">
+          <Link href="/" className="brand" style={{ textDecoration: "none" }}>
             <img
               src="/images/logo-unm-white.png"
               alt="Logo UNM"
@@ -204,7 +205,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
               <strong>SI-PINAT - Teknik Komputer UNM</strong>
               <small>Sistem Rekomendasi Jalur Peminatan Mahasiswa</small>
             </div>
-          </div>
+          </Link>
 
           <div className="topbar-menu" ref={menuRef}>
             <button
@@ -245,6 +246,17 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
                 </div>
 
                 <div className="topbar-dropdown-divider" />
+
+                <Link
+                  href="/"
+                  role="menuitem"
+                  className="topbar-dropdown-item"
+                  style={{ textDecoration: "none" }}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Home size={15} />
+                  <span>Beranda Publik</span>
+                </Link>
 
                 <button
                   type="button"

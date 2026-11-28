@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { adminFetch, AdminApiError } from "@/lib/adminApi";
@@ -169,6 +170,20 @@ export default function AdminLoginPage() {
         >
           <ShieldCheck size={14} color="var(--navy)" aria-hidden="true" />
           <span>Akses terbatas untuk admin Program Studi Teknik Komputer.</span>
+        </div>
+
+        <div style={{ marginTop: 16, textAlign: "center" }}>
+          <Link
+            href="/"
+            style={{
+              fontSize: 12.5,
+              fontWeight: 600,
+              color: "var(--text-muted)",
+              textDecoration: "none",
+            }}
+          >
+            ← Kembali ke Beranda SI-PINAT
+          </Link>
         </div>
       </section>
     </main>
