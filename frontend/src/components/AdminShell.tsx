@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
+  ChevronDown,
   History,
   LayoutDashboard,
   LogOut,
@@ -46,8 +47,37 @@ const NAV_ITEMS = [
   { href: "/admin/referensi", label: "Referensi", icon: BookOpen, exact: false },
   { href: "/admin/simulator", label: "Simulator", icon: SlidersHorizontal, exact: false },
   { href: "/admin/log-aktivitas", label: "Log", icon: History, exact: false },
-  { href: "/admin/profil", label: "Profil", icon: UserCog, exact: false },
 ] as const;
+
+const SECTION_PREFIX_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ["/admin/referensi", "Referensi"],
+  ["/admin/simulator", "Simulator"],
+  ["/admin/log-aktivitas", "Log Aktivitas"],
+  ["/admin/profil", "Profil Admin"],
+];
+
+function getSectionLabel(pathname: string): string {
+  if (pathname === "/admin") return "Ringkasan";
+  if (pathname === "/admin/mahasiswa") return "Mahasiswa";
+  if (pathname.startsWith("/admin/mahasiswa/")) return "Detail Mahasiswa";
+  for (const [prefix, label] of SECTION_PREFIX_LABELS) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return label;
+    }
+  }
+  return "Dashboard";
+}
+
+function getInitials(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "AD";
+  if (words.length === 1) {
+    return words[0].slice(0, 1).toUpperCase() || "AD";
+  }
+  const first = words[0].slice(0, 1);
+  const last = words[words.length - 1].slice(0, 1);
+  return `${first}${last}`.toUpperCase() || "AD";
+}
 
 interface AdminShellProps {
   admin: AdminProfile;
@@ -60,9 +90,17 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
   const router = useRouter();
   const navId = useId();
   const navRef = useRef<HTMLElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [fallbackOpen, setFallbackOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const sectionLabel = getSectionLabel(pathname);
+  const isProfilePage =
+    pathname === "/admin/profil" || pathname.startsWith("/admin/profil/");
+  const initials = getInitials(admin.fullName);
 
   function closeNavPopover() {
     setFallbackOpen(false);
@@ -78,9 +116,35 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
 
   useEffect(() => {
     closeNavPopover();
+    setProfileOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    function handlePointerDown(e: PointerEvent) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setProfileOpen(false);
+        profileTriggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileOpen]);
+
   function handleMenuClick() {
+    setProfileOpen(false);
     if (typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype) {
       return;
     }
@@ -102,7 +166,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
   return (
     <AdminSessionContext.Provider value={{ admin, setAdmin: onAdminChange }}>
       <div className="admin-shell">
-        <header className="admin-sidebar">
+        <aside className="admin-sidebar">
           <div className="admin-sidebar-top">
             <Link href="/admin" className="admin-brand">
               <span className="admin-brand-mark" aria-hidden="true">
@@ -113,18 +177,6 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                 <span className="admin-brand-sub">Admin TEKOM</span>
               </span>
             </Link>
-
-            <button
-              type="button"
-              className="admin-nav-toggle"
-              popoverTarget={navId}
-              aria-controls={navId}
-              aria-expanded={popoverOpen || fallbackOpen}
-              onClick={handleMenuClick}
-            >
-              <Menu size={15} aria-hidden="true" />
-              <span>Menu</span>
-            </button>
           </div>
 
           <nav
@@ -135,7 +187,11 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
             className={`admin-nav${fallbackOpen ? " :popover-open" : ""}`}
             onToggle={(e) => {
               const nextState = (e.nativeEvent as ToggleEvent).newState;
-              setPopoverOpen(nextState === "open");
+              const nextOpen = nextState === "open";
+              setPopoverOpen(nextOpen);
+              if (nextOpen) {
+                setProfileOpen(false);
+              }
             }}
           >
             <div className="admin-nav-drawer-head">
@@ -169,31 +225,109 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
               );
             })}
           </nav>
+        </aside>
 
-          <div className="admin-sidebar-foot">
-            <div className="admin-sidebar-user">
-              <span className="admin-sidebar-user-name" title={admin.fullName}>
-                {admin.fullName}
-              </span>
-              <span className="admin-sidebar-user-email" title={admin.email}>
-                {admin.email}
-              </span>
+        <div className="admin-content-col">
+          <header className="admin-topbar">
+            <div className="admin-topbar-left">
+              <button
+                type="button"
+                className="admin-nav-toggle"
+                popoverTarget={navId}
+                aria-controls={navId}
+                aria-expanded={popoverOpen || fallbackOpen}
+                onClick={handleMenuClick}
+              >
+                <Menu size={15} aria-hidden="true" />
+                <span>Menu</span>
+              </button>
+
+              <Link href="/admin" className="admin-topbar-brand">
+                <span className="admin-brand-mark" aria-hidden="true">
+                  SP
+                </span>
+                <span className="admin-topbar-brand-text">SI-PINAT</span>
+              </Link>
+
+              <div className="admin-topbar-context">
+                <span className="admin-topbar-kicker">Admin TEKOM</span>
+                <span className="admin-topbar-sep" aria-hidden="true">
+                  /
+                </span>
+                <span className="admin-topbar-section">{sectionLabel}</span>
+              </div>
             </div>
 
-            <button
-              type="button"
-              className="admin-logout-btn"
-              disabled={loggingOut}
-              onClick={() => void handleLogout()}
-              title={`Keluar (${admin.fullName})`}
-            >
-              <LogOut size={14} aria-hidden="true" />
-              <span>{loggingOut ? "…" : "Keluar"}</span>
-            </button>
-          </div>
-        </header>
+            <div className="admin-topbar-profile" ref={profileMenuRef}>
+              <button
+                ref={profileTriggerRef}
+                type="button"
+                className={`admin-profile-trigger${profileOpen ? " is-open" : ""}${isProfilePage ? " is-active" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label="Menu profil admin"
+                onClick={() => setProfileOpen((prev) => !prev)}
+              >
+                <span className="admin-profile-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+                <span className="admin-profile-meta">
+                  <span className="admin-profile-name" title={admin.fullName}>
+                    {admin.fullName}
+                  </span>
+                  <span className="admin-profile-role">Administrator</span>
+                </span>
+                <ChevronDown size={14} className="admin-profile-chevron" aria-hidden="true" />
+              </button>
 
-        <main className="admin-main">{children}</main>
+              {profileOpen && (
+                <div
+                  className="admin-profile-menu"
+                  role="menu"
+                  aria-label="Menu profil dan keluar admin"
+                >
+                  <div className="admin-profile-menu-head">
+                    <div className="admin-profile-menu-name" title={admin.fullName}>
+                      {admin.fullName}
+                    </div>
+                    <div className="admin-profile-menu-email" title={admin.email}>
+                      {admin.email}
+                    </div>
+                  </div>
+
+                  <div className="admin-profile-menu-divider" role="separator" />
+
+                  <Link
+                    href="/admin/profil"
+                    role="menuitem"
+                    className="admin-profile-menu-item"
+                    aria-current={isProfilePage ? "page" : undefined}
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <UserCog size={15} aria-hidden="true" />
+                    <span>Profil Admin</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="admin-profile-menu-item is-danger"
+                    disabled={loggingOut}
+                    onClick={() => {
+                      setProfileOpen(false);
+                      void handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                    <span>{loggingOut ? "Keluar…" : "Keluar"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </header>
+
+          <main className="admin-main">{children}</main>
+        </div>
       </div>
     </AdminSessionContext.Provider>
   );
