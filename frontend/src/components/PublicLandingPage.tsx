@@ -76,7 +76,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Bagaimana jika mahasiswa lupa password atau nilai transkrip salah input?",
-    a: "Nilai transkrip masih dapat diperbaiki di workspace sebelum tes kompetensi terkunci permanen (atau melalui bantuan admin prodi). Jika lupa password akun, silakan hubungi administrator Program Studi Teknik Komputer JTIK FT UNM untuk reset kredensial.",
+    a: "Nilai transkrip tetap dapat diperbaiki di workspace meskipun tes kompetensi sudah terkunci, dan hasil rekomendasi akan otomatis dihitung ulang. Jika lupa password atau akun belum terdaftar, silakan hubungi administrator Program Studi Teknik Komputer JTIK FT UNM.",
   },
 ] as const;
 
@@ -558,29 +558,51 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Section 5: FAQ */}
         <section id="faq" className="pub-section">
           <div className="pub-container">
-            <div className="pub-section-head">
-              <span className="eyebrow">Pertanyaan Umum</span>
-              <h2 className="pub-section-title">Ketentuan &amp; Informasi Penggunaan</h2>
-              <p className="pub-section-desc">
-                Jawaban atas pertanyaan yang sering diajukan mahasiswa sebelum memulai pengisian
-                data transkrip dan tes kompetensi.
-              </p>
-            </div>
+            <div className="pub-faq-layout">
+              <div className="pub-faq-intro">
+                <span className="eyebrow">Pertanyaan Umum</span>
+                <h2 className="pub-section-title">Ketentuan &amp; Informasi Penggunaan</h2>
+                <p className="pub-section-desc">
+                  Jawaban atas pertanyaan yang sering diajukan mahasiswa sebelum memulai pengisian
+                  data transkrip dan tes kompetensi.
+                </p>
 
-            <div className="pub-faq-list">
-              {FAQ_ITEMS.map((item) => (
-                <details key={item.q} className="pub-faq-item">
-                  <summary className="pub-faq-summary">
-                    <HelpCircle
-                      size={17}
-                      aria-hidden="true"
-                      style={{ color: "var(--navy)", flexShrink: 0 }}
-                    />
-                    <span>{item.q}</span>
-                  </summary>
-                  <div className="pub-faq-answer">{item.a}</div>
-                </details>
-              ))}
+                <div className="pub-faq-aside-card">
+                  <div className="pub-faq-aside-title">Ringkasan Ketentuan Cepat</div>
+                  <ul className="pub-faq-aside-list">
+                    <li>
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <span>Akun NIM dikelola Admin Prodi TEKOM UNM</span>
+                    </li>
+                    <li>
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <span>Tes 30 soal hanya 1×; nilai transkrip tetap bisa diperbaiki</span>
+                    </li>
+                    <li>
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <span>Hasil berupa surat rekomendasi untuk konsultasi Dosen PA</span>
+                    </li>
+                  </ul>
+                  <Link href={primaryHref} className="btn btn-secondary btn-sm">
+                    <span>{primaryLabel}</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="pub-faq-list">
+                {FAQ_ITEMS.map((item, idx) => (
+                  <details key={item.q} className="pub-faq-item" open={idx === 0}>
+                    <summary className="pub-faq-summary">
+                      <span className="pub-faq-icon" aria-hidden="true">
+                        <HelpCircle size={16} aria-hidden="true" />
+                      </span>
+                      <span>{item.q}</span>
+                    </summary>
+                    <div className="pub-faq-answer">{item.a}</div>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -666,13 +688,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               <h3 className="pub-footer-heading">Akses Portal</h3>
               <ul className="pub-footer-links">
                 <li>
-                  <Link href="/login">Login Mahasiswa</Link>
+                  <Link href="/login">Masuk (Mahasiswa &amp; Admin)</Link>
                 </li>
                 <li>
                   <Link href="/workspace">Workspace Mahasiswa</Link>
                 </li>
                 <li>
-                  <Link href="/admin/login">Portal Admin</Link>
+                  <Link href="/admin">Panel Admin</Link>
                 </li>
               </ul>
             </div>

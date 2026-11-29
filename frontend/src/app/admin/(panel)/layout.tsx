@@ -22,7 +22,7 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
       })
       .catch(() => {
         if (!cancelled) {
-          router.replace("/admin/login");
+          router.replace("/login");
         }
       });
     return () => {

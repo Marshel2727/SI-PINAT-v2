@@ -158,7 +158,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
     } catch {
       // Proceed to login even if cookie already expired
     } finally {
-      router.replace("/admin/login");
+      router.replace("/login");
       router.refresh();
     }
   }

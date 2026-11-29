@@ -2897,30 +2897,13 @@ dialog.admin-dialog::backdrop {
   background: var(--danger-bg);
 }
 
-/* Admin Login Page */
+/* Admin Loading Shell */
 .admin-login-shell {
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 20px;
   background: var(--canvas);
-}
-
-.admin-login-card {
-  width: 100%;
-  max-width: 380px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 24px;
-  box-shadow: 0 14px 32px -12px rgba(1, 30, 96, 0.16);
-}
-
-.admin-login-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
 }
 
 /* ===== PUBLIC LANDING PAGE ===== */
@@ -3909,11 +3892,75 @@ dialog.admin-dialog::backdrop {
 }
 
 /* FAQ Section */
-.pub-faq-list {
+.pub-faq-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.45fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.pub-faq-intro {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pub-faq-intro .pub-section-title {
+  margin: 0 0 10px;
+}
+
+.pub-faq-intro .pub-section-desc {
+  margin: 0;
+}
+
+.pub-faq-aside-card {
+  margin-top: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 860px;
+  align-items: flex-start;
+}
+
+.pub-faq-aside-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.pub-faq-aside-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pub-faq-aside-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.pub-faq-aside-list li svg {
+  color: var(--navy);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pub-faq-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .pub-faq-item {
@@ -3921,17 +3968,23 @@ dialog.admin-dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.pub-faq-item:hover {
+  border-color: var(--border-strong);
 }
 
 .pub-faq-item[open] {
   border-color: var(--border-strong);
+  box-shadow: 0 8px 20px -14px rgba(1, 30, 96, 0.2);
 }
 
 .pub-faq-summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-block-size: max(var(--target-size), 48px);
+  gap: 12px;
+  min-block-size: max(var(--target-size), 54px);
   padding: 14px 18px;
   font-size: 14.5px;
   font-weight: 700;
@@ -3946,7 +3999,18 @@ dialog.admin-dialog::backdrop {
   display: none;
 }
 
-.pub-faq-summary > span {
+.pub-faq-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--periwinkle-soft);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pub-faq-summary > span:not(.pub-faq-icon) {
   flex: 1;
   text-align: left;
 }
@@ -3954,15 +4018,23 @@ dialog.admin-dialog::backdrop {
 .pub-faq-summary::after {
   content: "+";
   margin-left: auto;
-  font-size: 18px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1;
   color: var(--periwinkle);
   flex-shrink: 0;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .pub-faq-item[open] .pub-faq-summary::after {
   content: "−";
+  background: var(--periwinkle-soft);
   color: var(--navy);
 }
 
@@ -3971,7 +4043,7 @@ dialog.admin-dialog::backdrop {
 }
 
 .pub-faq-answer {
-  padding: 12px 18px 16px;
+  padding: 14px 18px 18px 58px;
   border-top: 1px solid #eceae4;
   font-size: 13.5px;
   line-height: 1.65;
@@ -4105,8 +4177,13 @@ dialog.admin-dialog::backdrop {
 @media (max-width: 960px) {
   .pub-hero-grid,
   .pub-spec-grid,
-  .pub-method-grid {
+  .pub-method-grid,
+  .pub-faq-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pub-faq-intro {
+    position: static;
   }
 
   .pub-metrics-strip,
@@ -4149,6 +4226,10 @@ dialog.admin-dialog::backdrop {
 @media (max-width: 600px) {
   .pub-steps-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pub-faq-answer {
+    padding: 12px 16px 16px;
   }
 }
 
