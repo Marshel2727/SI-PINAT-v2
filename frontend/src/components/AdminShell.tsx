@@ -10,11 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   ChevronDown,
   History,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -87,7 +88,6 @@ interface AdminShellProps {
 
 export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const navId = useId();
   const navRef = useRef<HTMLElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -156,10 +156,9 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
     try {
       await adminFetch<{ loggedOut: boolean }>("/auth/logout", { method: "POST" });
     } catch {
-      // Proceed to login even if cookie already expired
+      // Proceed to landing even if cookie already expired
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.assign("/");
     }
   }
 
@@ -296,6 +295,16 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                   </div>
 
                   <div className="admin-profile-menu-divider" role="separator" />
+
+                  <Link
+                    href="/"
+                    role="menuitem"
+                    className="admin-profile-menu-item"
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <Home size={15} aria-hidden="true" />
+                    <span>Beranda Publik</span>
+                  </Link>
 
                   <Link
                     href="/admin/profil"

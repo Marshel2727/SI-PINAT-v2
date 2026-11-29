@@ -106,9 +106,13 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Lanjutkan ke beranda publik meski permintaan logout gagal
+    } finally {
+      window.location.assign("/");
+    }
   }
 
   const { student } = data;
