@@ -28,10 +28,10 @@ from app.db.models import (
     StudentSession,
     StudentTestScore,
 )
-from app.domain.curriculum import COURSES, SPECIALIZATION_MAP
+from app.domain.curriculum import SPECIALIZATION_MAP
 from app.domain.fuzzy import round_dec
+from app.services.course_service import list_course_masters, serialize_course_master
 
-_COURSE_ORDER = {c.code: idx for idx, c in enumerate(COURSES)}
 _SPEC_ORDER = {"ES-01": 0, "SC-02": 1, "JDF-03": 2}
 _NIM_PATTERN = re.compile(r"^[0-9]{8,20}$")
 _REGISTER_RATE_KEY = "__register__"
@@ -208,12 +208,15 @@ def logout(db: Session, raw_token: str | None) -> None:
 
 def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
     """Build exact StudentDashboardPayload for the authenticated TEKOM student."""
+    active_courses = list_course_masters(db)
+    course_order = {c.code: idx for idx, c in enumerate(active_courses)}
+
     grade_rows = db.execute(
         select(StudentGrade).where(StudentGrade.student_id == student.id)
     ).scalars().all()
     grade_rows_sorted = sorted(
         grade_rows,
-        key=lambda g: _COURSE_ORDER.get(g.course_code, 999),
+        key=lambda g: course_order.get(g.course_code, 999),
     )
 
     score_rows = db.execute(
@@ -290,6 +293,7 @@ def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
 
     return {
         "student": serialize_student_profile(student),
+        "courses": [serialize_course_master(c) for c in active_courses],
         "grades": grades,
         "lockedTestScores": locked_test_scores,
         "recommendations": recommendations,

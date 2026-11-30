@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, HelpCircle, Home, Lock, LogOut, Settings, User } from "lucide-react";
-import { SPECIALIZATIONS, type SpecializationCode } from "@/lib/curriculum";
+import { COURSES, SPECIALIZATIONS, type SpecializationCode } from "@/lib/curriculum";
 import type { StudentDashboardPayload } from "@/lib/types";
 import { TranscriptManager } from "./TranscriptManager";
 
@@ -116,8 +116,11 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
   }
 
   const { student } = data;
+  const activeCourses = data.courses && data.courses.length > 0 ? data.courses : COURSES;
   const isCompleted = student.workflowStatus === "COMPLETED";
-  const hasGrades = data.grades.length === 32;
+  const gradeCodeSet = new Set(data.grades.map((g) => g.courseCode));
+  const hasGrades =
+    activeCourses.length > 0 && activeCourses.every((c) => gradeCodeSet.has(c.code));
 
   useEffect(() => {
     const target = pendingStepScrollRef.current;
@@ -354,7 +357,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
             {/* Info bila pengguna baru saja menghapus riwayat nilai dan skor tes sudah terkunci */}
             {student.testLocked && (
               <div className="notice notice-gold">
-                <strong>Skor Tes Kompetensi Anda Sudah Terkunci Permanen.</strong> Setelah Anda memilih peminatan awal dan menyimpan 32 nilai transkrip, sistem akan langsung menghitung ulang hasil rekomendasi tanpa mengulang tes.
+                <strong>Skor Tes Kompetensi Anda Sudah Terkunci Permanen.</strong> Setelah Anda memilih peminatan awal dan menyimpan {activeCourses.length} nilai transkrip, sistem akan langsung menghitung ulang hasil rekomendasi tanpa mengulang tes.
               </div>
             )}
 
@@ -402,6 +405,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
 
             {/* Tahap 2: Transkrip Nilai */}
             <TranscriptManager
+              courses={activeCourses}
               initialGrades={data.grades}
               preferredCode={preferredCode}
               isEditAfterComplete={false}
@@ -411,7 +415,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
               }}
             />
 
-            {/* Tahap 3: Tes Kompetensi (aktif setelah 32 MK lengkap & belum terkunci) */}
+            {/* Tahap 3: Tes Kompetensi (aktif setelah semua MK lengkap & belum terkunci) */}
             {!student.testLocked && (
               hasGrades && preferredCode ? (
                 <CompetencyTestView
@@ -427,7 +431,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
                     Tes Kompetensi Belum Terbuka
                   </h3>
                   <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                    Lengkapi pilihan peminatan awal dan simpan semua 32 nilai mata kuliah Semester 1–4 terlebih dahulu untuk membuka tes kompetensi.
+                    Lengkapi pilihan peminatan awal dan simpan semua {activeCourses.length} nilai mata kuliah Semester 1–4 terlebih dahulu untuk membuka tes kompetensi.
                   </p>
                 </section>
               )

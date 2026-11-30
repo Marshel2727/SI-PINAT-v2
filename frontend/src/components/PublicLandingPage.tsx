@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,6 +18,7 @@ import {
   COURSES,
   SPECIALIZATIONS,
   UNM_GRADE_CONVERSIONS,
+  type CourseMaster,
   type SpecializationCode,
 } from "@/lib/curriculum";
 import { PublicNavbar } from "@/components/PublicNavbar";
@@ -81,7 +85,32 @@ const FAQ_ITEMS = [
 ] as const;
 
 export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "admin" | null }) {
-  const totalCredits = COURSES.reduce((sum, course) => sum + course.credits, 0);
+  const [courses, setCourses] = useState<CourseMaster[]>(COURSES);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/courses", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.ok && Array.isArray(json.data?.courses) && json.data.courses.length > 0) {
+          setCourses(json.data.courses as CourseMaster[]);
+        }
+      })
+      .catch(() => {
+        // Pertahankan katalog default statis jika API belum tersedia
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const totalCredits = courses.reduce((sum, course) => sum + course.credits, 0);
+  const esCoreCount = courses.filter((c) => c.weights["ES-01"] > 0).length;
+  const scCoreCount = courses.filter((c) => c.weights["SC-02"] > 0).length;
+  const jdfCoreCount = courses.filter((c) => c.weights["JDF-03"] > 0).length;
+  const commonCount = courses.filter(
+    (c) => c.weights["ES-01"] <= 0 && c.weights["SC-02"] <= 0 && c.weights["JDF-03"] <= 0
+  ).length;
   const primaryHref =
     sessionRole === "student" ? "/workspace" : sessionRole === "admin" ? "/admin" : "/login";
   const primaryLabel =
@@ -108,7 +137,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 </h1>
                 <p className="pub-hero-desc">
                   Evaluasi kesesuaian jalur peminatan secara objektif dan transparan berdasarkan
-                  nilai 32 mata kuliah Semester 1–4 serta tes kompetensi 30 soal menggunakan
+                  nilai {courses.length} mata kuliah Semester 1–4 serta tes kompetensi 30 soal menggunakan
                   metode inferensi Fuzzy Mamdani.
                 </p>
                 <div className="pub-hero-actions">
@@ -155,7 +184,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               </div>
               <div className="pub-metric-card">
                 <div className="pub-metric-value mono">
-                  {COURSES.length} MK • {totalCredits} SKS
+                  {courses.length} MK • {totalCredits} SKS
                 </div>
                 <div className="pub-metric-label">Kurikulum Sem 1–4</div>
               </div>
@@ -186,7 +215,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
             <div className="pub-spec-grid">
               {SPECIALIZATIONS.map((spec) => {
                 const Icon = SPEC_ICONS[spec.code];
-                const coreCourses = COURSES.filter(
+                const coreCourses = courses.filter(
                   (course) => course.weights[spec.code] > 0
                 );
 
@@ -284,12 +313,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <div>
                       <strong>Agregasi Nilai Akademik MK Inti + Skor Tes Kompetensi</strong>
                       <p>
-                        Nilai huruf 32 MK dinormalisasi ke skala 0–100 lalu dipetakan secara
-                        eksklusif ke MK inti tiap jalur (<span className="mono">5 ES</span>,{" "}
-                        <span className="mono">8 SC</span>, <span className="mono">5 JDF</span>;
-                        14 MK umum/fondasi berbobot <span className="mono">0.0</span>) dengan
-                        rata-rata terbobot <span className="mono">SKS × bobot</span>, lalu
-                        dipasangkan dengan skor tes kompetensi (10 soal per bidang).
+                        Nilai huruf {courses.length} MK dinormalisasi ke skala 0–100 lalu dipetakan ke MK
+                        inti tiap jalur (<span className="mono">{esCoreCount} ES</span>,{" "}
+                        <span className="mono">{scCoreCount} SC</span>,{" "}
+                        <span className="mono">{jdfCoreCount} JDF</span>; {commonCount} MK umum/fondasi
+                        berbobot <span className="mono">0.0</span>) dengan rata-rata terbobot{" "}
+                        <span className="mono">SKS × bobot</span>, lalu dipasangkan dengan skor tes
+                        kompetensi (10 soal per bidang).
                       </p>
                     </div>
                   </div>
@@ -552,20 +582,21 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
             <div className="pub-section-head">
               <span className="eyebrow">Katalog Kurikulum Terbobot</span>
               <h2 className="pub-section-title">
-                32 Mata Kuliah Semester 1–4 ({totalCredits} SKS)
+                {courses.length} Mata Kuliah Semester 1–4 ({totalCredits} SKS)
               </h2>
               <p className="pub-section-desc">
                 Telusuri seluruh mata kuliah dasar Teknik Komputer beserta pemetaan bobot MK inti
-                eksklusif Model B+ (<span className="mono">5 ES</span> /{" "}
-                <span className="mono">8 SC</span> / <span className="mono">5 JDF</span>, dan{" "}
-                <span className="mono">14 MK</span> umum/fondasi berbobot{" "}
+                Model B+ (<span className="mono">{esCoreCount} ES</span> /{" "}
+                <span className="mono">{scCoreCount} SC</span> /{" "}
+                <span className="mono">{jdfCoreCount} JDF</span>, dan{" "}
+                <span className="mono">{commonCount} MK</span> umum/fondasi berbobot{" "}
                 <span className="mono">0.0</span>) terhadap peminatan{" "}
                 <span className="mono">ES-01</span>, <span className="mono">SC-02</span>, dan{" "}
                 <span className="mono">JDF-03</span> berdasarkan Buku Panduan ACO JTIK UNM Vol. 8.
               </p>
             </div>
 
-            <PublicCurriculumExplorer />
+            <PublicCurriculumExplorer courses={courses} />
           </div>
         </section>
 

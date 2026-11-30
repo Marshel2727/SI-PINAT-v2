@@ -1,13 +1,14 @@
 import json
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.models import AdminUser, Student
+from app.db.models import AdminUser, Course, Student
 from app.db.session import SessionLocal
+from app.domain.curriculum import COURSES
 
 _SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "students_seed.json"
 
@@ -99,10 +100,51 @@ def seed_admin(db: Session | None = None) -> int:
     return created
 
 
+def seed_courses(db: Session | None = None) -> int:
+    """Idempotently seed the default 32 courses when the courses table is empty."""
+    owns_session = db is None
+    session = db or SessionLocal()
+    created = 0
+
+    try:
+        existing_count = int(
+            session.execute(select(func.count(Course.id))).scalar_one()
+        )
+        if existing_count == 0:
+            for course in COURSES:
+                session.add(
+                    Course(
+                        no=course.no,
+                        code=course.code,
+                        name=course.name,
+                        semester=course.semester,
+                        credits=course.credits,
+                        weight_es=course.weights["ES-01"],
+                        weight_sc=course.weights["SC-02"],
+                        weight_jdf=course.weights["JDF-03"],
+                        aliases_json=json.dumps(list(course.aliases)),
+                    )
+                )
+            session.commit()
+            created = len(COURSES)
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        if owns_session:
+            session.close()
+
+    return created
+
+
 def main() -> None:
     count = seed_students()
     admin_count = seed_admin()
-    print(f"Seeded/updated {count} student accounts and created {admin_count} admin account(s).")
+    course_count = seed_courses()
+    print(
+        f"Seeded/updated {count} student accounts, created {admin_count} admin account(s), "
+        f"and seeded {course_count} course(s)."
+    )
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ from app.db.models import (
     StudentTestItem,
     StudentTestScore,
 )
-from app.domain.curriculum import COURSES, SPECIALIZATION_MAP, SPECIALIZATIONS
+from app.domain.curriculum import SPECIALIZATION_MAP, SPECIALIZATIONS
 from app.domain.fuzzy import (
     FuzzySetDefinition,
     INPUT_FUZZY_SETS,
@@ -47,6 +47,7 @@ from app.domain.fuzzy import (
 )
 from app.domain.questions import QUESTION_BANK, answer_letter_to_index
 from app.domain.transcript_parser import safe_spreadsheet_text
+from app.services.course_service import list_admin_courses, list_course_masters
 from app.schemas.admin import (
     AdminProfilePatchRequest,
     AdminSimulatorRequest,
@@ -583,17 +584,19 @@ def reset_student_test(
         delete(StudentRecommendation).where(StudentRecommendation.student_id == student.id)
     )
 
-    grades_count = int(
+    active_codes = {c.code for c in list_course_masters(db)}
+    grade_codes = set(
         db.execute(
-            select(func.count(StudentGrade.id)).where(StudentGrade.student_id == student.id)
-        ).scalar_one()
+            select(StudentGrade.course_code).where(StudentGrade.student_id == student.id)
+        ).scalars().all()
     )
+    has_all_grades = len(active_codes) > 0 and len(grade_codes & active_codes) >= len(active_codes)
 
     student.test_locked = False
     student.test_started_at = None
     student.test_completed_at = None
     student.last_calculated_at = None
-    student.workflow_status = "GRADES_READY" if grades_count == len(COURSES) else "NOT_STARTED"
+    student.workflow_status = "GRADES_READY" if has_all_grades else "NOT_STARTED"
 
     record_audit_log(
         db,
@@ -648,6 +651,20 @@ def get_student_assessment(db: Session, student_id: int) -> dict[str, Any]:
         raise AppError(404, "Data mahasiswa tidak ditemukan.")
 
     me_payload = get_me_payload(db, student)
+    course_meta_by_code = {c["code"].upper(): c for c in me_payload.get("courses", [])}
+    enriched_grades = []
+    for g in me_payload["grades"]:
+        meta = course_meta_by_code.get(g["courseCode"].upper())
+        enriched_grades.append(
+            {
+                **g,
+                "courseNo": meta["no"] if meta else None,
+                "courseName": meta["name"] if meta else g["courseCode"],
+                "semester": meta["semester"] if meta else None,
+                "credits": meta["credits"] if meta else None,
+            }
+        )
+
     test_item_rows = db.execute(
         select(StudentTestItem)
         .where(StudentTestItem.student_id == student.id)
@@ -667,7 +684,7 @@ def get_student_assessment(db: Session, student_id: int) -> dict[str, Any]:
 
     return {
         "student": {**me_payload["student"], "id": student.id},
-        "grades": me_payload["grades"],
+        "grades": enriched_grades,
         "testItems": test_items,
         "lockedTestScores": me_payload["lockedTestScores"],
         "recommendations": me_payload["recommendations"],
@@ -756,7 +773,7 @@ def get_dashboard_summary(db: Session) -> dict[str, Any]:
             "completedCount": completed_count,
             "inProgressCount": in_progress_count,
             "notStartedCount": not_started_count,
-            "totalCourses": len(COURSES),
+            "totalCourses": len(list_course_masters(db)),
             "totalQuestions": len(QUESTION_BANK),
             "totalRules": len(PROPOSAL_FUZZY_RULES),
         },
@@ -892,7 +909,7 @@ def _serialize_fuzzy_sets(fuzzy_sets: Mapping[Any, FuzzySetDefinition]) -> list[
     ]
 
 
-def get_reference_data() -> dict[str, Any]:
+def get_reference_data(db: Session) -> dict[str, Any]:
     return {
         "specializations": [
             {
@@ -903,17 +920,7 @@ def get_reference_data() -> dict[str, Any]:
             }
             for s in SPECIALIZATIONS
         ],
-        "courses": [
-            {
-                "no": c.no,
-                "code": c.code,
-                "name": c.name,
-                "semester": c.semester,
-                "credits": c.credits,
-                "weights": {k: float(v) for k, v in c.weights.items()},
-            }
-            for c in COURSES
-        ],
+        "courses": list_admin_courses(db),
         "questions": [
             {
                 "code": q["code"],

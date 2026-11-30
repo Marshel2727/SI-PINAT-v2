@@ -2,7 +2,7 @@ from decimal import Decimal
 import json
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -14,13 +14,14 @@ from app.db.models import (
     StudentTestItem,
     StudentTestScore,
 )
-from app.domain.curriculum import COURSES, SPECIALIZATION_MAP, SPECIALIZATIONS
+from app.domain.curriculum import SPECIALIZATION_MAP, SPECIALIZATIONS
 from app.domain.fuzzy import compute_full_recommendations, round_dec
 from app.domain.questions import (
     QUESTION_BY_CODE,
     answer_letter_to_index,
     generate_randomized_test_packet,
 )
+from app.services.course_service import list_course_masters
 
 DURATION_SECONDS = 900
 TIMEOUT_GRACE_SECONDS = 5
@@ -56,19 +57,23 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
     if student.test_locked:
         raise AppError(403, "Tes kompetensi sudah selesai dan terkunci permanen.")
 
+    active_courses = list_course_masters(db)
     if not student.preferred_specialization_code or student.preferred_specialization_code not in SPECIALIZATION_MAP:
         raise AppError(
             400,
-            "Pilih peminatan awal dan simpan seluruh 32 nilai mata kuliah sebelum memulai tes.",
+            f"Pilih peminatan awal dan simpan seluruh {len(active_courses)} nilai mata kuliah sebelum memulai tes.",
         )
 
-    grade_count = db.execute(
-        select(func.count(StudentGrade.id)).where(StudentGrade.student_id == student.id)
-    ).scalar_one()
-    if grade_count < len(COURSES):
+    active_codes = {c.code for c in active_courses}
+    grade_codes = set(
+        db.execute(
+            select(StudentGrade.course_code).where(StudentGrade.student_id == student.id)
+        ).scalars().all()
+    )
+    if len(grade_codes & active_codes) < len(active_courses):
         raise AppError(
             400,
-            f"Seluruh {len(COURSES)} nilai mata kuliah wajib disimpan sebelum memulai tes kompetensi.",
+            f"Seluruh {len(active_courses)} nilai mata kuliah wajib disimpan sebelum memulai tes kompetensi.",
         )
 
     items = db.execute(
@@ -182,11 +187,14 @@ def complete_test_and_compute(
     if len(items) != 30:
         raise AppError(400, "Paket soal tes kompetensi belum lengkap atau belum dimulai.")
 
+    active_courses = list_course_masters(db)
+    active_codes = {c.code for c in active_courses}
     grade_rows = db.execute(
         select(StudentGrade).where(StudentGrade.student_id == student.id)
     ).scalars().all()
-    if len(grade_rows) != len(COURSES):
-        raise AppError(400, "Data nilai 32 mata kuliah belum lengkap.")
+    active_grade_rows = [g for g in grade_rows if g.course_code in active_codes]
+    if len(active_grade_rows) != len(active_courses):
+        raise AppError(400, f"Data nilai {len(active_courses)} mata kuliah belum lengkap.")
 
     unanswered = sum(1 for it in items if it.selected_display_index is None)
     elapsed = (
@@ -236,11 +244,12 @@ def complete_test_and_compute(
             )
         )
 
-    grades_by_course_code = {g.course_code: g.normalized_score for g in grade_rows}
+    grades_by_course_code = {g.course_code: g.normalized_score for g in active_grade_rows}
     calc = compute_full_recommendations(
         grades_by_course_code,
         competency_scores,
         student.preferred_specialization_code,
+        courses=active_courses,
     )
 
     db.execute(

@@ -37,6 +37,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const { student, recommendations, grades, preferenceComparison } = data;
+  const activeCourses = data.courses && data.courses.length > 0 ? data.courses : COURSES;
   const topRecs = recommendations.filter((r) => r.rankPosition === 1);
   const activeTraceRec =
     recommendations.find((r) => r.specializationCode === selectedTraceCode) ?? recommendations[0];
@@ -49,8 +50,8 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
 
   const filteredCourses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return COURSES;
-    return COURSES.filter((c) => {
+    if (!q) return activeCourses;
+    return activeCourses.filter((c) => {
       const g = gradeLookup[c.code]?.letterGrade ?? "";
       return (
         c.name.toLowerCase().includes(q) ||
@@ -59,7 +60,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
         g.toLowerCase() === q
       );
     });
-  }, [searchQuery, gradeLookup]);
+  }, [activeCourses, searchQuery, gradeLookup]);
 
   async function handleResetHistory() {
     setDeleting(true);
@@ -129,7 +130,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               onClick={() => setViewMode("grades")}
             >
               <Search size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
-              Transkrip (32 MK)
+              Transkrip ({activeCourses.length} MK)
             </button>
             <button
               type="button"
@@ -171,6 +172,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
         <div key={viewMode} className="tab-panel-stage" style={{ display: "grid", gap: 18 }}>
         {viewMode === "edit" && (
           <TranscriptManager
+            courses={activeCourses}
             initialGrades={grades}
             preferredCode={student.preferredSpecializationCode}
             isEditAfterComplete={true}
@@ -368,7 +370,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               <div>
                 <span className="eyebrow">ARSIP NILAI PRIBADI</span>
                 <h3 style={{ margin: 0, color: "var(--navy)" }}>
-                  Daftar Nilai Transkrip Tersimpan (32 Mata Kuliah)
+                  Daftar Nilai Transkrip Tersimpan ({activeCourses.length} Mata Kuliah)
                 </h3>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", width: "min(320px, 100%)" }}>

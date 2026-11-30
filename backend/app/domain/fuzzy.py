@@ -1,10 +1,11 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Literal
 
 from app.domain.curriculum import (
     COURSES,
+    CourseMaster,
     SPECIALIZATION_MAP,
     SPECIALIZATIONS,
     SpecializationCode,
@@ -303,15 +304,17 @@ def evaluate_mamdani(
 
 def compute_academic_scores_by_track(
     grades_by_course_code: Mapping[str, Decimal | int | float | str],
+    courses: Sequence[CourseMaster] | None = None,
 ) -> dict[SpecializationCode, Decimal]:
     """Compute weighted academic scores (quantized to 4 decimals) per specialization track."""
+    active_courses = courses if courses is not None else COURSES
     normalized_lookup = {k.upper(): _to_decimal(v) for k, v in grades_by_course_code.items()}
     result: dict[SpecializationCode, Decimal] = {}
 
     for spec in SPECIALIZATIONS:
         weighted_sum = _ZERO
         weight_total = _ZERO
-        for course in COURSES:
+        for course in active_courses:
             normalized = normalized_lookup.get(course.code.upper())
             if normalized is None:
                 continue
@@ -480,9 +483,10 @@ def compute_full_recommendations(
     grades_by_course_code: Mapping[str, Decimal | int | float | str],
     competency_scores: Mapping[str, Decimal | int | float | str],
     preferred_code: str | None,
+    courses: Sequence[CourseMaster] | None = None,
 ) -> dict[str, Any]:
     """Compute weighted academic scores from grades and evaluate full Mamdani recommendations."""
-    academic_scores = compute_academic_scores_by_track(grades_by_course_code)
+    academic_scores = compute_academic_scores_by_track(grades_by_course_code, courses=courses)
     return compute_recommendations_from_track_scores(
         academic_scores,
         competency_scores,

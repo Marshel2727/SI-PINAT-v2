@@ -13,13 +13,12 @@ from app.db.models import (
     StudentTestScore,
 )
 from app.domain.curriculum import (
-    COURSE_BY_CODE,
-    COURSES,
     SPECIALIZATION_MAP,
     normalize_letter_grade,
 )
 from app.domain.fuzzy import compute_full_recommendations
 from app.schemas.api import GradeInputItem
+from app.services.course_service import build_course_lookup, list_course_masters
 
 
 def _lock_student(db: Session, student_id: int) -> Student:
@@ -56,12 +55,15 @@ def save_grades_and_maybe_recalculate(
     preferred_code: str | None,
     grades: list[GradeInputItem],
 ) -> dict[str, Any]:
-    """Validate and store all 32 course grades; recalculate Mamdani output if test is locked."""
+    """Validate and store all active course grades; recalculate Mamdani output if test is locked."""
+    active_courses = list_course_masters(db)
+    course_lookup = build_course_lookup(active_courses)
+
     canonical_items: list[tuple[str, str, Any, str]] = []
     seen_codes: set[str] = set()
 
     for item in grades:
-        course = COURSE_BY_CODE.get(item.courseCode.strip().upper())
+        course = course_lookup.get(item.courseCode.strip().upper())
         if course is None:
             raise AppError(400, f"Kode mata kuliah tidak dikenal: {item.courseCode}.")
         if course.code in seen_codes:
@@ -75,10 +77,10 @@ def save_grades_and_maybe_recalculate(
         seen_codes.add(course.code)
         canonical_items.append((course.code, conv.letter, conv, item.source))
 
-    if len(seen_codes) != len(COURSES):
+    if len(seen_codes) != len(active_courses):
         raise AppError(
             400,
-            f"Seluruh {len(COURSES)} mata kuliah Semester 1–4 wajib diisi lengkap.",
+            f"Seluruh {len(active_courses)} mata kuliah Semester 1–4 wajib diisi lengkap.",
         )
 
     student = _lock_student(db, student_id)
@@ -132,6 +134,7 @@ def save_grades_and_maybe_recalculate(
             grades_by_course_code,
             competency_scores,
             next_preference,
+            courses=active_courses,
         )
 
         now = utcnow_naive()

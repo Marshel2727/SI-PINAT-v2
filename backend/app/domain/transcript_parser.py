@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 import csv
 from functools import lru_cache
 import io
@@ -12,7 +13,6 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from pypdf import PdfReader
 
 from app.domain.curriculum import (
-    COURSE_BY_CODE,
     COURSES,
     CourseMaster,
     normalize_course_name_text,
@@ -26,9 +26,19 @@ _MAX_PDF_PAGES = 30
 _FORMULA_PREFIXES = ("=", "+", "-", "@")
 
 _CODE_REGEX = re.compile(r"\b21B(?:01|10)C\d{3}\b", re.IGNORECASE)
+_ANY_CODE_REGEX = re.compile(r"\b[A-Z0-9][A-Z0-9._-]{2,19}\b")
 _GRADE_TOKEN_REGEX = re.compile(
     r"(?:^|[\s|;:,])(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|E)(?=$|[\s|;:,])"
 )
+
+
+def _build_lookup(active_courses: Sequence[CourseMaster]) -> dict[str, CourseMaster]:
+    lookup: dict[str, CourseMaster] = {}
+    for c in active_courses:
+        lookup[c.code.upper()] = c
+        for alias in c.aliases:
+            lookup[alias.upper()] = c
+    return lookup
 
 
 def safe_spreadsheet_text(value: Any) -> str:
@@ -39,9 +49,10 @@ def safe_spreadsheet_text(value: Any) -> str:
     return text
 
 
-@lru_cache(maxsize=1)
-def build_transcript_template_xlsx() -> bytes:
-    """Build the official 32-course Excel (.xlsx) transcript template with grade dropdown."""
+@lru_cache(maxsize=16)
+def _build_cached_template_xlsx(
+    course_rows: tuple[tuple[int, str, str, int], ...],
+) -> bytes:
     wb = Workbook()
     wb.properties.creator = "SI-PINAT TEKOM UNM"
     wb.properties.title = "Template Transkrip Nilai SI-PINAT"
@@ -81,14 +92,14 @@ def build_transcript_template_xlsx() -> bytes:
         PatternFill(fill_type="solid", start_color="F2F1EF", end_color="F2F1EF"),
     )
 
-    for idx, course in enumerate(COURSES):
+    for idx, (semester, code, name, credits) in enumerate(course_rows):
         row_num = idx + 2
         sheet.append(
             [
-                course.semester,
-                safe_spreadsheet_text(course.code),
-                safe_spreadsheet_text(course.name),
-                course.credits,
+                semester,
+                safe_spreadsheet_text(code),
+                safe_spreadsheet_text(name),
+                credits,
                 "",
             ]
         )
@@ -104,7 +115,7 @@ def build_transcript_template_xlsx() -> bytes:
                 horizontal="left" if col_idx == 3 else "center",
             )
 
-    last_row = len(COURSES) + 1
+    last_row = len(course_rows) + 1
     dv = DataValidation(
         type="list",
         formula1='"A,A-,B+,B,B-,C+,C,C-,D+,D,D-,E"',
@@ -128,23 +139,38 @@ def build_transcript_template_xlsx() -> bytes:
     return buf.getvalue()
 
 
-@lru_cache(maxsize=1)
-def build_transcript_template_csv() -> bytes:
-    """Build the UTF-8 BOM CSV transcript template with formula-safe cells."""
+def build_transcript_template_xlsx(courses: Sequence[CourseMaster] | None = None) -> bytes:
+    """Build the official Excel (.xlsx) transcript template with grade dropdown."""
+    active_courses = list(courses if courses is not None else COURSES)
+    key = tuple((c.semester, c.code, c.name, c.credits) for c in active_courses)
+    return _build_cached_template_xlsx(key)
+
+
+@lru_cache(maxsize=16)
+def _build_cached_template_csv(
+    course_rows: tuple[tuple[int, str, str, int], ...],
+) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
     writer.writerow(["semester", "kode_mk", "nama_mk", "sks", "nilai_huruf"])
-    for course in COURSES:
+    for semester, code, name, credits in course_rows:
         writer.writerow(
             [
-                safe_spreadsheet_text(course.semester),
-                safe_spreadsheet_text(course.code),
-                safe_spreadsheet_text(course.name),
-                safe_spreadsheet_text(course.credits),
+                safe_spreadsheet_text(semester),
+                safe_spreadsheet_text(code),
+                safe_spreadsheet_text(name),
+                safe_spreadsheet_text(credits),
                 "",
             ]
         )
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+
+def build_transcript_template_csv(courses: Sequence[CourseMaster] | None = None) -> bytes:
+    """Build the UTF-8 BOM CSV transcript template with formula-safe cells."""
+    active_courses = list(courses if courses is not None else COURSES)
+    key = tuple((c.semester, c.code, c.name, c.credits) for c in active_courses)
+    return _build_cached_template_csv(key)
 
 
 def _detect_column_indices(headers: list[str]) -> dict[str, int]:
@@ -167,18 +193,23 @@ def _detect_column_indices(headers: list[str]) -> dict[str, int]:
     }
 
 
-def _resolve_course(raw_code: str, raw_name: str) -> tuple[CourseMaster, str] | None:
+def _resolve_course(
+    raw_code: str,
+    raw_name: str,
+    active_courses: Sequence[CourseMaster],
+    code_lookup: dict[str, CourseMaster],
+) -> tuple[CourseMaster, str] | None:
     clean_code = raw_code.strip().lstrip("'").upper()
-    if clean_code and clean_code in COURSE_BY_CODE:
-        return COURSE_BY_CODE[clean_code], "CODE"
+    if clean_code and clean_code in code_lookup:
+        return code_lookup[clean_code], "CODE"
 
     norm_name = normalize_course_name_text(raw_name.lstrip("'"))
     if norm_name:
-        for course in COURSES:
+        for course in active_courses:
             if normalize_course_name_text(course.name) == norm_name:
                 return course, "NAME"
         if len(norm_name) >= 5:
-            for course in COURSES:
+            for course in active_courses:
                 norm_course = normalize_course_name_text(course.name)
                 if norm_name in norm_course or norm_course in norm_name:
                     return course, "NAME"
@@ -190,15 +221,17 @@ def _empty_result(
     errors: list[str],
     warnings: list[str] | None = None,
     *,
+    active_courses: Sequence[CourseMaster] | None = None,
     is_scanned_pdf: bool = False,
     raw_text_preview: str | None = None,
 ) -> dict[str, Any]:
+    course_list = active_courses if active_courses is not None else COURSES
     res: dict[str, Any] = {
         "ok": False,
         "isScannedPdf": is_scanned_pdf,
         "sourceType": source_type,
         "matchedRows": [],
-        "missingCourseCodes": [c.code for c in COURSES],
+        "missingCourseCodes": [c.code for c in course_list],
         "errors": errors,
         "warnings": warnings or [],
     }
@@ -207,8 +240,14 @@ def _empty_result(
     return res
 
 
-def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any]:
+def parse_spreadsheet_transcript(
+    content: bytes,
+    filename: str,
+    courses: Sequence[CourseMaster] | None = None,
+) -> dict[str, Any]:
     """Parse an uploaded .xlsx or .csv transcript into a TranscriptParseResult dict."""
+    active_courses = list(courses if courses is not None else COURSES)
+    code_lookup = _build_lookup(active_courses)
     is_csv = filename.lower().endswith(".csv")
     source_type = "CSV" if is_csv else "EXCEL"
     errors: list[str] = []
@@ -219,19 +258,28 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
         try:
             text = content.decode("utf-8-sig")
         except UnicodeDecodeError:
-            return _empty_result(source_type, ["Berkas CSV harus menggunakan encoding UTF-8."])
+            return _empty_result(
+                source_type,
+                ["Berkas CSV harus menggunakan encoding UTF-8."],
+                active_courses=active_courses,
+            )
 
         lines = [line for line in text.splitlines() if line.strip()]
         if len(lines) < 2:
             return _empty_result(
                 source_type,
                 ["Berkas CSV kosong atau hanya berisi baris header."],
+                active_courses=active_courses,
             )
         delimiter = ";" if (";" in lines[0] and "," not in lines[0]) else ","
         try:
             parsed_csv = list(csv.reader(lines, delimiter=delimiter))
         except csv.Error:
-            return _empty_result(source_type, ["Format berkas CSV tidak valid."])
+            return _empty_result(
+                source_type,
+                ["Format berkas CSV tidak valid."],
+                active_courses=active_courses,
+            )
 
         for idx, cells in enumerate(parsed_csv, start=1):
             cleaned_cells = [str(c).strip() for c in cells]
@@ -240,7 +288,11 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
     else:
         buf = io.BytesIO(content)
         if not zipfile.is_zipfile(buf):
-            return _empty_result(source_type, ["File Excel (.xlsx) tidak dapat dibaca atau rusak."])
+            return _empty_result(
+                source_type,
+                ["File Excel (.xlsx) tidak dapat dibaca atau rusak."],
+                active_courses=active_courses,
+            )
         try:
             with zipfile.ZipFile(buf) as archive:
                 entries = archive.infolist()
@@ -248,11 +300,13 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
                     return _empty_result(
                         source_type,
                         ["Struktur arsip Excel melebihi batas jumlah entri yang diizinkan."],
+                        active_courses=active_courses,
                     )
                 if sum(e.file_size for e in entries) > _MAX_ZIP_UNCOMPRESSED_BYTES:
                     return _empty_result(
                         source_type,
                         ["Ukuran dekompresi file Excel terlalu besar (maksimal 40 MB)."],
+                        active_courses=active_courses,
                     )
                 for entry in entries:
                     lower_name = entry.filename.lower()
@@ -264,25 +318,39 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
                         return _empty_result(
                             source_type,
                             ["File Excel mengandung makro atau struktur arsip yang tidak diizinkan."],
+                            active_courses=active_courses,
                         )
                 names = set(archive.namelist())
                 if "[Content_Types].xml" not in names or "xl/workbook.xml" not in names:
-                    return _empty_result(source_type, ["Berkas bukan workbook XLSX yang valid."])
+                    return _empty_result(
+                        source_type,
+                        ["Berkas bukan workbook XLSX yang valid."],
+                        active_courses=active_courses,
+                    )
         except zipfile.BadZipFile:
-            return _empty_result(source_type, ["File Excel (.xlsx) tidak dapat dibaca atau rusak."])
+            return _empty_result(
+                source_type,
+                ["File Excel (.xlsx) tidak dapat dibaca atau rusak."],
+                active_courses=active_courses,
+            )
 
         wb = None
         try:
             buf.seek(0)
             wb = load_workbook(buf, read_only=True, data_only=False, keep_links=False)
             if not wb.worksheets:
-                return _empty_result(source_type, ["Workbook Excel tidak memiliki worksheet."])
+                return _empty_result(
+                    source_type,
+                    ["Workbook Excel tidak memiliki worksheet."],
+                    active_courses=active_courses,
+                )
             sheet = wb.worksheets[0]
             for row_idx, row in enumerate(sheet.iter_rows(), start=1):
                 if row_idx > _MAX_XLSX_ROWS:
                     return _empty_result(
                         source_type,
                         [f"Jumlah baris Excel melebihi batas maksimal ({_MAX_XLSX_ROWS} baris)."],
+                        active_courses=active_courses,
                     )
                 vals: list[str] = []
                 for cell in row:
@@ -290,12 +358,17 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
                         return _empty_result(
                             source_type,
                             [f"Baris {row_idx}: formula spreadsheet tidak diperbolehkan."],
+                            active_courses=active_courses,
                         )
                     vals.append("" if cell.value is None else str(cell.value).strip())
                 if any(vals):
                     raw_rows.append((row_idx, vals))
         except Exception:
-            return _empty_result(source_type, ["File Excel (.xlsx) tidak dapat dibaca atau rusak."])
+            return _empty_result(
+                source_type,
+                ["File Excel (.xlsx) tidak dapat dibaca atau rusak."],
+                active_courses=active_courses,
+            )
         finally:
             if wb is not None:
                 wb.close()
@@ -304,6 +377,7 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
         return _empty_result(
             source_type,
             ["Tidak ditemukan baris data mata kuliah setelah header."],
+            active_courses=active_courses,
         )
 
     col_indices = _detect_column_indices(raw_rows[0][1])
@@ -318,6 +392,7 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
                 "Kolom wajib tidak ditemukan. Gunakan template resmi dengan kolom: "
                 "semester, kode_mk, nama_mk, nilai_huruf."
             ],
+            active_courses=active_courses,
         )
 
     seen: set[str] = set()
@@ -335,11 +410,11 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
             errors.append(f"Baris {row_number}: formula spreadsheet tidak diperbolehkan.")
             continue
 
-        resolved = _resolve_course(raw_code, raw_name)
+        resolved = _resolve_course(raw_code, raw_name, active_courses, code_lookup)
         if resolved is None:
             label = raw_code or raw_name
             warnings.append(
-                f'Baris {row_number}: mata kuliah "{label}" di luar kurikulum 32 MK Semester 1–4 (dilewati).'
+                f'Baris {row_number}: mata kuliah "{label}" di luar kurikulum aktif ({len(active_courses)} MK Semester 1–4, dilewati).'
             )
             continue
 
@@ -379,7 +454,7 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
             }
         )
 
-    missing_course_codes = [c.code for c in COURSES if c.code not in seen]
+    missing_course_codes = [c.code for c in active_courses if c.code not in seen]
 
     return {
         "ok": len(errors) == 0 and len(matched_rows) > 0,
@@ -392,32 +467,52 @@ def parse_spreadsheet_transcript(content: bytes, filename: str) -> dict[str, Any
     }
 
 
-def parse_pdf_transcript(content: bytes) -> dict[str, Any]:
+def parse_pdf_transcript(
+    content: bytes,
+    courses: Sequence[CourseMaster] | None = None,
+) -> dict[str, Any]:
     """Extract course grades from a digital SIAKAD UNM PDF transcript."""
+    active_courses = list(courses if courses is not None else COURSES)
+    code_lookup = _build_lookup(active_courses)
+
     if not content.startswith(b"%PDF-"):
-        return _empty_result("PDF", ["File PDF tidak dapat dibaca atau rusak."])
+        return _empty_result(
+            "PDF",
+            ["File PDF tidak dapat dibaca atau rusak."],
+            active_courses=active_courses,
+        )
 
     try:
         reader = PdfReader(io.BytesIO(content))
     except Exception:
-        return _empty_result("PDF", ["File PDF tidak dapat dibaca atau rusak."])
+        return _empty_result(
+            "PDF",
+            ["File PDF tidak dapat dibaca atau rusak."],
+            active_courses=active_courses,
+        )
 
     if reader.is_encrypted:
         return _empty_result(
             "PDF",
             ["File PDF terenkripsi atau terkunci kata sandi tidak didukung."],
+            active_courses=active_courses,
         )
 
     if len(reader.pages) > _MAX_PDF_PAGES:
         return _empty_result(
             "PDF",
             [f"File PDF terlalu panjang (maksimal {_MAX_PDF_PAGES} halaman)."],
+            active_courses=active_courses,
         )
 
     try:
         full_text = "\n".join((page.extract_text() or "") for page in reader.pages).strip()
     except Exception:
-        return _empty_result("PDF", ["File PDF tidak dapat dibaca atau rusak."])
+        return _empty_result(
+            "PDF",
+            ["File PDF tidak dapat dibaca atau rusak."],
+            active_courses=active_courses,
+        )
 
     meaningful_chars = re.sub(r"[^a-zA-Z0-9]", "", full_text)
     if len(meaningful_chars) < 40:
@@ -432,6 +527,7 @@ def parse_pdf_transcript(content: bytes) -> dict[str, Any]:
                 "berarti itu gambar scan — silakan unduh PDF asli dari SIAKAD, gunakan template Excel, "
                 "atau isi secara manual."
             ],
+            active_courses=active_courses,
             is_scanned_pdf=True,
         )
 
@@ -443,20 +539,30 @@ def parse_pdf_transcript(content: bytes) -> dict[str, Any]:
 
     matched_map: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
-    course_order = {c.code: idx for idx, c in enumerate(COURSES)}
+    course_order = {c.code: idx for idx, c in enumerate(active_courses)}
 
     for idx, line in enumerate(lines):
         code_matches = _CODE_REGEX.findall(line)
         resolved: tuple[CourseMaster, str] | None = None
+        matched_code_token: str | None = None
 
         if code_matches:
-            candidate = COURSE_BY_CODE.get(code_matches[0].upper())
+            candidate = code_lookup.get(code_matches[0].upper())
             if candidate is not None:
                 resolved = (candidate, "CODE")
+                matched_code_token = code_matches[0].upper()
+
+        if resolved is None:
+            for tok in _ANY_CODE_REGEX.findall(line.upper()):
+                candidate = code_lookup.get(tok)
+                if candidate is not None:
+                    resolved = (candidate, "CODE")
+                    matched_code_token = tok
+                    break
 
         if resolved is None:
             norm_line = normalize_course_name_text(line)
-            for course in COURSES:
+            for course in active_courses:
                 nc = normalize_course_name_text(course.name)
                 if len(nc) >= 6 and nc in norm_line:
                     resolved = (course, "NAME")
@@ -467,11 +573,10 @@ def parse_pdf_transcript(content: bytes) -> dict[str, Any]:
 
         course, matched_by = resolved
         search_segment = line
-        if code_matches:
-            first_code = code_matches[0].upper()
-            pos = line.upper().find(first_code)
+        if matched_code_token:
+            pos = line.upper().find(matched_code_token)
             if pos >= 0:
-                search_segment = line[pos + len(first_code) :]
+                search_segment = line[pos + len(matched_code_token) :]
 
         normalized_segment = re.sub(r"[\u2212\u2013\u2014]", "-", search_segment)
         tokens = _GRADE_TOKEN_REGEX.findall(normalized_segment)
@@ -513,7 +618,7 @@ def parse_pdf_transcript(content: bytes) -> dict[str, Any]:
         }
 
     matched_rows = sorted(matched_map.values(), key=lambda r: course_order[r["courseCode"]])
-    missing_course_codes = [c.code for c in COURSES if c.code not in matched_map]
+    missing_course_codes = [c.code for c in active_courses if c.code not in matched_map]
 
     if not matched_rows:
         return {

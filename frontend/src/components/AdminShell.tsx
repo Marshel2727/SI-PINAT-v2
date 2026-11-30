@@ -45,13 +45,13 @@ export function useAdminSession(): AdminSessionContextValue {
 const NAV_ITEMS = [
   { href: "/admin", label: "Ringkasan", icon: LayoutDashboard, exact: true },
   { href: "/admin/mahasiswa", label: "Mahasiswa", icon: Users, exact: false },
-  { href: "/admin/referensi", label: "Referensi", icon: BookOpen, exact: false },
+  { href: "/admin/referensi", label: "MK & Referensi", icon: BookOpen, exact: false },
   { href: "/admin/simulator", label: "Simulator", icon: SlidersHorizontal, exact: false },
   { href: "/admin/log-aktivitas", label: "Log", icon: History, exact: false },
 ] as const;
 
 const SECTION_PREFIX_LABELS: ReadonlyArray<readonly [string, string]> = [
-  ["/admin/referensi", "Referensi"],
+  ["/admin/referensi", "MK & Referensi"],
   ["/admin/simulator", "Simulator"],
   ["/admin/log-aktivitas", "Log Aktivitas"],
   ["/admin/profil", "Profil Admin"],

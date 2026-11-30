@@ -252,7 +252,7 @@ export default function AdminStudentDetailPage({
         <section className="admin-card" style={{ display: "grid", gap: 10 }}>
           <div className="admin-toolbar">
             <h2 id={gradesHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-              Transkrip Nilai (32 MK)
+              Transkrip Nilai ({grades.length} MK)
             </h2>
             <input
               type="text"
@@ -297,21 +297,24 @@ export default function AdminStudentDetailPage({
                     </td>
                   </tr>
                 ) : (
-                  filteredGrades.map((g) => {
+                  filteredGrades.map((g, idx) => {
                     const master = COURSE_BY_CODE.get(g.courseCode.toUpperCase());
+                    const rowNo = g.courseNo ?? master?.no ?? idx + 1;
+                    const courseName = g.courseName ?? master?.name ?? g.courseCode;
+                    const credits = g.credits ?? master?.credits ?? "-";
                     return (
                       <tr key={g.courseCode}>
                         <td data-label="No" className="mono">
-                          {master ? String(master.no).padStart(2, "0") : "-"}
+                          {String(rowNo).padStart(2, "0")}
                         </td>
                         <td data-label="Kode MK" className="mono">
                           {g.courseCode}
                         </td>
                         <td data-label="Mata Kuliah">
-                          <strong>{master?.name ?? g.courseCode}</strong>
+                          <strong>{courseName}</strong>
                         </td>
                         <td data-label="SKS" className="mono">
-                          {master?.credits ?? "-"}
+                          {credits}
                         </td>
                         <td data-label="Huruf">
                           <span className="badge">{g.letterGrade}</span>

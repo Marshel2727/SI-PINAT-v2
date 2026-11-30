@@ -13,6 +13,9 @@ from app.core.security import (
 from app.db.models import AdminUser
 from app.db.session import get_db
 from app.schemas.admin import (
+    AdminCourseCreateRequest,
+    AdminCourseUpdateRequest,
+    AdminCourseWeightsBulkRequest,
     AdminLoginRequest,
     AdminProfilePatchRequest,
     AdminResetPasswordRequest,
@@ -37,6 +40,14 @@ from app.services.admin_service import (
     serialize_admin_profile,
     update_admin_profile,
     update_student,
+)
+from app.services.course_service import (
+    bulk_update_course_weights,
+    create_course,
+    delete_course,
+    list_admin_courses,
+    recalculate_completed_students,
+    update_course,
 )
 
 admin_router = APIRouter(prefix="/api/admin")
@@ -207,9 +218,76 @@ def get_admin_student_assessment(
 
 
 @admin_router.get("/reference")
-def get_admin_reference(admin: AdminUser = Depends(require_admin)) -> dict[str, Any]:
+def get_admin_reference(
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
     del admin
-    return {"ok": True, "data": get_reference_data()}
+    return {"ok": True, "data": get_reference_data(db)}
+
+
+@admin_router.get("/courses")
+def get_admin_courses(
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    return {"ok": True, "data": {"courses": list_admin_courses(db)}}
+
+
+@admin_router.post("/courses", status_code=201)
+def post_admin_course(
+    body: AdminCourseCreateRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = create_course(db, admin, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.put("/courses/weights")
+def put_admin_course_weights(
+    body: AdminCourseWeightsBulkRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = bulk_update_course_weights(db, admin, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.post("/courses/recalculate")
+def post_admin_recalculate_courses(
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = recalculate_completed_students(db, admin, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.patch("/courses/{course_id}")
+def patch_admin_course(
+    course_id: int,
+    body: AdminCourseUpdateRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = update_course(db, admin, course_id, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.delete("/courses/{course_id}")
+def delete_admin_course(
+    course_id: int,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = delete_course(db, admin, course_id, get_client_ip(request))
+    return {"ok": True, "data": data}
 
 
 @admin_router.post("/simulator")

@@ -92,6 +92,10 @@ export interface AdminUpdateStudentInput {
 
 export interface AdminStudentGradeItem {
   courseCode: string;
+  courseNo?: number | null;
+  courseName?: string;
+  semester?: number | null;
+  credits?: number | null;
   letterGrade: string;
   gradePoints: number;
   normalizedScore: number;
@@ -130,12 +134,63 @@ export interface AdminReferenceSpecialization {
 }
 
 export interface AdminReferenceCourse {
+  id: number;
   no: number;
   code: string;
   name: string;
   semester: number;
   credits: number;
   weights: Record<string, number>;
+  aliases?: string[];
+  gradesCount?: number;
+}
+
+export interface AdminCourseCreateInput {
+  code: string;
+  name: string;
+  semester: number;
+  credits: number;
+  weightEs: number;
+  weightSc: number;
+  weightJdf: number;
+  no?: number | null;
+  aliases?: string[];
+}
+
+export interface AdminCourseUpdateInput {
+  code?: string;
+  name?: string;
+  semester?: number;
+  credits?: number;
+  weightEs?: number;
+  weightSc?: number;
+  weightJdf?: number;
+  no?: number | null;
+  aliases?: string[];
+}
+
+export interface AdminCourseWeightItem {
+  id: number;
+  weightEs: number;
+  weightSc: number;
+  weightJdf: number;
+}
+
+export interface AdminCourseWeightsBulkInput {
+  items: AdminCourseWeightItem[];
+  recalculateCompleted?: boolean;
+}
+
+export interface AdminCourseWeightsBulkResult {
+  updatedCount: number;
+  recalculatedCount: number;
+  skippedCount: number;
+  courses: AdminReferenceCourse[];
+}
+
+export interface AdminRecalculateResult {
+  recalculatedCount: number;
+  skippedCount: number;
 }
 
 export interface AdminReferenceQuestion {

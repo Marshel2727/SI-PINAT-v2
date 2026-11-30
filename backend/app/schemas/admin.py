@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from app.domain.curriculum import SpecializationCode
 from app.schemas.api import StrictBaseModel
 
@@ -33,6 +35,42 @@ class AdminStudentPatchRequest(StrictBaseModel):
 
 class AdminResetPasswordRequest(StrictBaseModel):
     newPassword: str
+
+
+class AdminCourseCreateRequest(StrictBaseModel):
+    code: str
+    name: str
+    semester: int
+    credits: int
+    weightEs: float
+    weightSc: float
+    weightJdf: float
+    no: int | None = None
+    aliases: list[str] = Field(default_factory=list)
+
+
+class AdminCourseUpdateRequest(StrictBaseModel):
+    code: str | None = None
+    name: str | None = None
+    semester: int | None = None
+    credits: int | None = None
+    weightEs: float | None = None
+    weightSc: float | None = None
+    weightJdf: float | None = None
+    no: int | None = None
+    aliases: list[str] | None = None
+
+
+class AdminCourseWeightItem(StrictBaseModel):
+    id: int
+    weightEs: float
+    weightSc: float
+    weightJdf: float
+
+
+class AdminCourseWeightsBulkRequest(StrictBaseModel):
+    items: list[AdminCourseWeightItem]
+    recalculateCompleted: bool = False
 
 
 class SimulatorTrackInput(StrictBaseModel):

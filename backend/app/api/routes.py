@@ -31,6 +31,7 @@ from app.schemas.api import (
     TestCompletePostRequest,
 )
 from app.services.auth_service import get_me_payload, login, logout, register_student
+from app.services.course_service import list_course_masters, serialize_course_master
 from app.services.grades_service import save_grades_and_maybe_recalculate, save_preference
 from app.services.history_service import reset_history_keep_locked_test
 from app.services.test_service import (
@@ -48,6 +49,12 @@ _MAX_IMPORT_BYTES = 8 * 1024 * 1024  # 8 MB
 def health_check(db: Session = Depends(get_db)) -> dict[str, Any]:
     db.execute(text("SELECT 1"))
     return {"ok": True, "status": "healthy"}
+
+
+@router.get("/courses")
+def get_public_courses(db: Session = Depends(get_db)) -> dict[str, Any]:
+    courses = list_course_masters(db)
+    return {"ok": True, "data": {"courses": [serialize_course_master(c) for c in courses]}}
 
 
 @router.post("/auth/login")
@@ -143,6 +150,7 @@ def put_grades(
 async def post_grades_import(
     file: UploadFile = File(...),
     student: Student = Depends(require_tekom_student),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     del student  # Authenticated TEKOM guard
     filename = (file.filename or "").strip()
@@ -168,10 +176,11 @@ async def post_grades_import(
     if not content:
         raise AppError(400, "Berkas yang diunggah kosong.")
 
+    active_courses = list_course_masters(db)
     if lower_name.endswith(".pdf"):
-        parsed = parse_pdf_transcript(content)
+        parsed = parse_pdf_transcript(content, courses=active_courses)
     else:
-        parsed = parse_spreadsheet_transcript(content, filename)
+        parsed = parse_spreadsheet_transcript(content, filename, courses=active_courses)
 
     return {"ok": True, "data": parsed}
 
@@ -180,10 +189,12 @@ async def post_grades_import(
 def get_grades_template(
     format: Literal["xlsx", "csv"] = Query("xlsx"),
     student: Student = Depends(require_tekom_student),
+    db: Session = Depends(get_db),
 ) -> Response:
     del student  # Authenticated TEKOM guard
+    active_courses = list_course_masters(db)
     if format == "csv":
-        content = build_transcript_template_csv()
+        content = build_transcript_template_csv(courses=active_courses)
         return Response(
             content=content,
             media_type="text/csv; charset=utf-8",
@@ -191,7 +202,7 @@ def get_grades_template(
                 "Content-Disposition": 'attachment; filename="template-transkrip-sipinat-tekom-unm.csv"'
             },
         )
-    content = build_transcript_template_xlsx()
+    content = build_transcript_template_xlsx(courses=active_courses)
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

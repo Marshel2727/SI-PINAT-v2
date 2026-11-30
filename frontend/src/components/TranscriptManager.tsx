@@ -13,12 +13,14 @@ import {
 import {
   COURSES,
   GRADE_MAP,
+  type CourseMaster,
   type SpecializationCode,
 } from "@/lib/curriculum";
 import type { GradeItem, ParsedTranscriptRow, TranscriptParseResult } from "@/lib/types";
 import { GradeCombobox } from "./GradeCombobox";
 
 interface Props {
+  courses?: CourseMaster[];
   initialGrades: GradeItem[];
   preferredCode: SpecializationCode | null;
   isEditAfterComplete: boolean;
@@ -27,12 +29,14 @@ interface Props {
 }
 
 export function TranscriptManager({
+  courses,
   initialGrades,
   preferredCode,
   isEditAfterComplete,
   onSaved,
   onCancelEdit,
 }: Props) {
+  const activeCourses = courses && courses.length > 0 ? courses : COURSES;
   const [gradeMap, setGradeMap] = useState<Record<string, { letter: string; source: "MANUAL" | "EXCEL" | "PDF" }>>(() => {
     const init: Record<string, { letter: string; source: "MANUAL" | "EXCEL" | "PDF" }> = {};
     for (const g of initialGrades) {
@@ -53,8 +57,8 @@ export function TranscriptManager({
   const [previewEditableGrades, setPreviewEditableGrades] = useState<Record<string, string>>({});
 
   const filledCount = useMemo(
-    () => COURSES.filter((c) => Boolean(gradeMap[c.code]?.letter)).length,
-    [gradeMap]
+    () => activeCourses.filter((c) => Boolean(gradeMap[c.code]?.letter)).length,
+    [activeCourses, gradeMap]
   );
 
   const semesterCompletion = useMemo(() => {
@@ -64,12 +68,13 @@ export function TranscriptManager({
       3: { filled: 0, total: 0 },
       4: { filled: 0, total: 0 },
     };
-    for (const c of COURSES) {
+    for (const c of activeCourses) {
+      if (!counts[c.semester]) counts[c.semester] = { filled: 0, total: 0 };
       counts[c.semester].total += 1;
       if (gradeMap[c.code]?.letter) counts[c.semester].filled += 1;
     }
     return counts;
-  }, [gradeMap]);
+  }, [activeCourses, gradeMap]);
 
   function handleChangeGrade(courseCode: string, letter: string) {
     setErrorMsg(null);
@@ -118,7 +123,7 @@ export function TranscriptManager({
     const sourceTag = previewResult.sourceType === "PDF" ? "PDF" : "EXCEL";
     setGradeMap((prev) => {
       const next = { ...prev };
-      for (const c of COURSES) {
+      for (const c of activeCourses) {
         const edited = previewEditableGrades[c.code];
         if (edited && GRADE_MAP[edited]) {
           next[c.code] = { letter: edited, source: sourceTag };
@@ -142,12 +147,12 @@ export function TranscriptManager({
       return;
     }
 
-    const missing = COURSES.find((c) => !gradeMap[c.code]?.letter);
+    const missing = activeCourses.find((c) => !gradeMap[c.code]?.letter);
     if (missing) {
       setActiveSemester(missing.semester);
       setActiveTab("manual");
       setErrorMsg(
-        `Nilai mata kuliah "${missing.name}" (Semester ${missing.semester}) belum dipilih. Lengkapi semua 32 mata kuliah.`
+        `Nilai mata kuliah "${missing.name}" (Semester ${missing.semester}) belum dipilih. Lengkapi semua ${activeCourses.length} mata kuliah.`
       );
       return;
     }
@@ -156,7 +161,7 @@ export function TranscriptManager({
     try {
       const payload = {
         preferredCode: isEditAfterComplete ? null : preferredCode,
-        grades: COURSES.map((c) => ({
+        grades: activeCourses.map((c) => ({
           courseCode: c.code,
           letterGrade: gradeMap[c.code].letter,
           source: gradeMap[c.code].source,
@@ -182,7 +187,7 @@ export function TranscriptManager({
     }
   }
 
-  const visibleCourses = COURSES.filter((c) => c.semester === activeSemester);
+  const visibleCourses = activeCourses.filter((c) => c.semester === activeSemester);
 
   return (
     <section className="card card-accent-top" data-tour="tour-step-transcript">
@@ -194,7 +199,7 @@ export function TranscriptManager({
           <h2 style={{ margin: isEditAfterComplete ? "0 0 4px" : 0, fontSize: 19, color: "var(--navy)" }}>
             {isEditAfterComplete
               ? "Edit Nilai Transkrip Mata Kuliah (Semester 1–4)"
-              : "Input Nilai Transkrip Semester 1–4 (32 Mata Kuliah)"}
+              : `Input Nilai Transkrip Semester 1–4 (${activeCourses.length} Mata Kuliah)`}
           </h2>
           {isEditAfterComplete && (
             <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>
@@ -204,8 +209,8 @@ export function TranscriptManager({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span className={filledCount === COURSES.length ? "badge badge-success" : "badge badge-gold"}>
-            {filledCount} / {COURSES.length} MK Terisi
+          <span className={filledCount === activeCourses.length ? "badge badge-success" : "badge badge-gold"}>
+            {filledCount} / {activeCourses.length} MK Terisi
           </span>
           {onCancelEdit && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onCancelEdit} disabled={saving}>
@@ -259,7 +264,7 @@ export function TranscriptManager({
       {activeTab === "excel" && (
         <div style={{ display: "grid", gap: 14, marginBottom: 18 }}>
           <div className="notice">
-            <strong>Cara Paling Akurat:</strong> Unduh template resmi Excel di bawah ini (sudah berisi daftar 32 mata kuliah TEKOM UNM beserta pilihan nilai huruf), isi kolom <em>Nilai Huruf</em>, lalu unggah kembali.
+            <strong>Cara Paling Akurat:</strong> Unduh template resmi Excel di bawah ini (sudah berisi daftar {activeCourses.length} mata kuliah TEKOM UNM beserta pilihan nilai huruf), isi kolom <em>Nilai Huruf</em>, lalu unggah kembali.
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <a className="btn btn-secondary btn-sm" href="/api/grades/template?format=xlsx">
@@ -437,7 +442,7 @@ export function TranscriptManager({
         }}
       >
         <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
-          Pastikan semua 32 mata kuliah Semester 1–4 telah terisi dengan benar sesuai transkrip resmi.
+          Pastikan semua {activeCourses.length} mata kuliah Semester 1–4 telah terisi dengan benar sesuai transkrip resmi.
         </div>
         <button type="button" className="btn btn-gold" onClick={handleSaveAll} disabled={saving}>
           <Save size={16} />
@@ -524,7 +529,7 @@ export function TranscriptManager({
             {previewResult.matchedRows.length > 0 && (
               <>
                 <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>
-                  Terbaca <strong>{previewResult.matchedRows.length}</strong> dari 32 mata kuliah.
+                  Terbaca <strong>{previewResult.matchedRows.length}</strong> dari {activeCourses.length} mata kuliah.
                   Anda dapat langsung mengoreksi nilai di tabel pratinjau ini sebelum diterapkan:
                 </p>
                 <div className="table-wrap" style={{ maxHeight: 330, overflowY: "auto" }}>

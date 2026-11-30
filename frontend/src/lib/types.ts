@@ -1,4 +1,4 @@
-import type { SpecializationCode } from "./curriculum";
+import type { CourseMaster, SpecializationCode } from "./curriculum";
 
 export type FuzzyLabel = "LOW" | "MEDIUM" | "HIGH";
 export type OutputFuzzyLabel = "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
@@ -107,6 +107,7 @@ export interface RecommendationItem {
 
 export interface StudentDashboardPayload {
   student: StudentProfile;
+  courses?: CourseMaster[];
   grades: GradeItem[];
   lockedTestScores: LockedScoreItem[];
   recommendations: RecommendationItem[];

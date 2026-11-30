@@ -1,18 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { COURSES, SPECIALIZATIONS, type SpecializationCode } from "@/lib/curriculum";
+import { useEffect, useMemo, useState } from "react";
+import {
+  COURSES,
+  SPECIALIZATIONS,
+  type CourseMaster,
+  type SpecializationCode,
+} from "@/lib/curriculum";
 
 type SemesterFilter = "all" | 1 | 2 | 3 | 4;
 type TrackFocusFilter = "all" | SpecializationCode;
-
-const SEMESTER_OPTIONS: ReadonlyArray<{ value: SemesterFilter; label: string }> = [
-  { value: "all", label: `Semua (${COURSES.length} MK)` },
-  { value: 1, label: "Semester 1" },
-  { value: 2, label: "Semester 2" },
-  { value: 3, label: "Semester 3" },
-  { value: 4, label: "Semester 4" },
-];
 
 const TRACK_OPTIONS: ReadonlyArray<{ value: TrackFocusFilter; label: string }> = [
   { value: "all", label: "Semua Bidang" },
@@ -22,12 +19,48 @@ const TRACK_OPTIONS: ReadonlyArray<{ value: TrackFocusFilter; label: string }> =
   })),
 ];
 
-export function PublicCurriculumExplorer() {
+export function PublicCurriculumExplorer({
+  courses: propCourses,
+}: {
+  courses?: CourseMaster[];
+} = {}) {
+  const [fetchedCourses, setFetchedCourses] = useState<CourseMaster[]>(COURSES);
   const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>("all");
   const [trackFocus, setTrackFocus] = useState<TrackFocusFilter>("all");
 
+  useEffect(() => {
+    if (propCourses) return;
+    let cancelled = false;
+    fetch("/api/courses", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.ok && Array.isArray(json.data?.courses) && json.data.courses.length > 0) {
+          setFetchedCourses(json.data.courses as CourseMaster[]);
+        }
+      })
+      .catch(() => {
+        // Fallback ke COURSES statis jika API belum tersedia
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [propCourses]);
+
+  const activeCourses = propCourses && propCourses.length > 0 ? propCourses : fetchedCourses;
+
+  const semesterOptions: ReadonlyArray<{ value: SemesterFilter; label: string }> = useMemo(
+    () => [
+      { value: "all", label: `Semua (${activeCourses.length} MK)` },
+      { value: 1, label: "Semester 1" },
+      { value: 2, label: "Semester 2" },
+      { value: 3, label: "Semester 3" },
+      { value: 4, label: "Semester 4" },
+    ],
+    [activeCourses.length]
+  );
+
   const filtered = useMemo(() => {
-    return COURSES.filter((course) => {
+    return activeCourses.filter((course) => {
       if (semesterFilter !== "all" && course.semester !== semesterFilter) {
         return false;
       }
@@ -36,7 +69,7 @@ export function PublicCurriculumExplorer() {
       }
       return true;
     });
-  }, [semesterFilter, trackFocus]);
+  }, [activeCourses, semesterFilter, trackFocus]);
 
   const totalCredits = useMemo(
     () => filtered.reduce((sum, course) => sum + course.credits, 0),
@@ -71,7 +104,7 @@ export function PublicCurriculumExplorer() {
             Semester
           </span>
           <div className="pub-filter-pills" role="group" aria-labelledby="pub-curr-sem-label">
-            {SEMESTER_OPTIONS.map((option) => {
+            {semesterOptions.map((option) => {
               const active = semesterFilter === option.value;
               return (
                 <button
@@ -114,7 +147,7 @@ export function PublicCurriculumExplorer() {
       <div className="pub-curr-summary">
         <span>
           Menampilkan <strong className="mono">{filtered.length}</strong> dari{" "}
-          <strong className="mono">{COURSES.length}</strong> mata kuliah •{" "}
+          <strong className="mono">{activeCourses.length}</strong> mata kuliah •{" "}
           <strong className="mono">{totalCredits}</strong> SKS
         </span>
         <span>
@@ -135,7 +168,7 @@ export function PublicCurriculumExplorer() {
               setTrackFocus("all");
             }}
           >
-            Tampilkan Semua 32 Mata Kuliah
+            Tampilkan Semua {activeCourses.length} Mata Kuliah
           </button>
         </div>
       ) : (

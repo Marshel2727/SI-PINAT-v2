@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.cli.seed import seed_admin
+from app.cli.seed import seed_admin, seed_courses
 from app.core.config import get_settings
 from app.core.security import (
     admin_rate_limiter,
@@ -69,6 +69,7 @@ def db_session() -> Generator[Session, None, None]:
         )
         session.commit()
         seed_admin(session)
+        seed_courses(session)
         yield session
     finally:
         session.close()
