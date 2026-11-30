@@ -31,7 +31,7 @@ export function PublicCurriculumExplorer() {
       if (semesterFilter !== "all" && course.semester !== semesterFilter) {
         return false;
       }
-      if (trackFocus !== "all" && course.weights[trackFocus] < 0.8) {
+      if (trackFocus !== "all" && course.weights[trackFocus] <= 0) {
         return false;
       }
       return true;
@@ -46,14 +46,18 @@ export function PublicCurriculumExplorer() {
   const renderWeightPill = (code: SpecializationCode, weight: number, showCode = false) => {
     const className = [
       "pub-weight-pill",
-      weight >= 0.9 ? "is-core" : "",
+      weight > 0 ? "is-core" : "",
       trackFocus === code ? "is-focus" : "",
     ]
       .filter(Boolean)
       .join(" ");
 
     return (
-      <span key={code} className={className}>
+      <span
+        key={code}
+        className={className}
+        style={weight === 0 ? { opacity: 0.68 } : undefined}
+      >
         {showCode ? `${code}: ${weight.toFixed(1)}` : weight.toFixed(1)}
       </span>
     );
@@ -86,7 +90,7 @@ export function PublicCurriculumExplorer() {
 
         <div className="pub-filter-group">
           <span className="pub-filter-label" id="pub-curr-track-label">
-            Fokus Peminatan (Bobot ≥ 0.8)
+            Fokus Peminatan (MK Inti, Bobot &gt; 0)
           </span>
           <div className="pub-filter-pills" role="group" aria-labelledby="pub-curr-track-label">
             {TRACK_OPTIONS.map((option) => {
@@ -114,7 +118,7 @@ export function PublicCurriculumExplorer() {
           <strong className="mono">{totalCredits}</strong> SKS
         </span>
         <span>
-          <span className="pub-weight-pill is-core">≥ 0.9</span> Bobot mata kuliah inti peminatan
+          <span className="pub-weight-pill is-core">&gt; 0.0</span> Bobot MK inti jalur (0.0 = MK umum / luar jalur)
         </span>
       </div>
 

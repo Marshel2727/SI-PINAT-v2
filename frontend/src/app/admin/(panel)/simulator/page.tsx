@@ -127,7 +127,10 @@ export default function AdminSimulatorPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Simulator Fuzzy Mamdani</h1>
-          <p className="admin-page-sub">Uji skor akademik dan tes kompetensi (0–100) untuk 3 jalur</p>
+          <p className="admin-page-sub">
+            Model B+ · Kurva Input Segitiga UNM (0–50–100) · 5 Himpunan Output Simetris (SR, R, S,
+            T, ST) · Rentang 8,33%–91,67%
+          </p>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
           <RotateCcw size={14} aria-hidden="true" />

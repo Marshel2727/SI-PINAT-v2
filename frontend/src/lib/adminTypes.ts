@@ -167,6 +167,7 @@ export interface AdminReferencePayload {
   courses: AdminReferenceCourse[];
   questions: AdminReferenceQuestion[];
   fuzzySets: AdminReferenceFuzzySet[];
+  outputFuzzySets?: AdminReferenceFuzzySet[];
   fuzzyRules: AdminReferenceFuzzyRule[];
 }
 

@@ -1,12 +1,13 @@
 import type { SpecializationCode } from "./curriculum";
 
 export type FuzzyLabel = "LOW" | "MEDIUM" | "HIGH";
+export type OutputFuzzyLabel = "VERY_LOW" | "LOW" | "MEDIUM" | "HIGH" | "VERY_HIGH";
 
 export interface RuleActivationTrace {
   ruleCode: string;
   academicSet: FuzzyLabel;
   competencySet: FuzzyLabel;
-  outputSet: FuzzyLabel;
+  outputSet: OutputFuzzyLabel;
   academicDegree: number;
   competencyDegree: number;
   alpha: number;

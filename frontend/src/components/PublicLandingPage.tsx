@@ -187,7 +187,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               {SPECIALIZATIONS.map((spec) => {
                 const Icon = SPEC_ICONS[spec.code];
                 const coreCourses = COURSES.filter(
-                  (course) => course.weights[spec.code] >= 0.9
+                  (course) => course.weights[spec.code] > 0
                 );
 
                 return (
@@ -203,7 +203,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <p className="pub-spec-tagline">{spec.tagline}</p>
                     <p className="pub-spec-desc">{spec.description}</p>
 
-                    <div className="pub-spec-sublabel">Mata Kuliah Inti (Bobot ≥ 0.9)</div>
+                    <div className="pub-spec-sublabel">Mata Kuliah Inti Peminatan (Bobot &gt; 0)</div>
                     <div className="pub-chip-list">
                       {coreCourses.map((course) => (
                         <span key={course.code} className="pub-chip">
@@ -282,11 +282,14 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">1</span>
                     <div>
-                      <strong>Agregasi Nilai Akademik Terbobot + Skor Tes Kompetensi</strong>
+                      <strong>Agregasi Nilai Akademik MK Inti + Skor Tes Kompetensi</strong>
                       <p>
-                        Nilai huruf 32 MK dinormalisasi ke skala 0–100 lalu dihitung rata-rata
-                        terbobot <span className="mono">SKS × bobot (0.1–1.0)</span> per jalur,
-                        kemudian dipasangkan dengan skor tes kompetensi (10 soal per bidang).
+                        Nilai huruf 32 MK dinormalisasi ke skala 0–100 lalu dipetakan secara
+                        eksklusif ke MK inti tiap jalur (<span className="mono">5 ES</span>,{" "}
+                        <span className="mono">8 SC</span>, <span className="mono">5 JDF</span>;
+                        14 MK umum/fondasi berbobot <span className="mono">0.0</span>) dengan
+                        rata-rata terbobot <span className="mono">SKS × bobot</span>, lalu
+                        dipasangkan dengan skor tes kompetensi (10 soal per bidang).
                       </p>
                     </div>
                   </div>
@@ -294,12 +297,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">2</span>
                     <div>
-                      <strong>Fuzzifikasi 3 Himpunan Keanggotaan</strong>
+                      <strong>Fuzzifikasi Segitiga UNM (0–50–100)</strong>
                       <p>
-                        Variabel input dan output memakai tiga himpunan:{" "}
-                        <span className="mono">Rendah [0, 0, 20, 40]</span> (trapesium),{" "}
-                        <span className="mono">Sedang [20, 50, 80]</span> (segitiga), dan{" "}
-                        <span className="mono">Tinggi [60, 80, 100, 100]</span> (trapesium).
+                        Kedua variabel input memakai 3 himpunan kurva segitiga yang selaras
+                        dengan skala nilai UNM (<span className="mono">E=0, D=25, C=50, B=75, A=100</span>
+                        ): <span className="mono">Rendah [0, 0, 50]</span>,{" "}
+                        <span className="mono">Sedang [0, 50, 100]</span>, dan{" "}
+                        <span className="mono">Tinggi [50, 100, 100]</span>.
                       </p>
                     </div>
                   </div>
@@ -307,11 +311,16 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">3</span>
                     <div>
-                      <strong>Evaluasi 9 Aturan MIN &amp; Agregasi MAX</strong>
+                      <strong>9 Aturan MIN &amp; 5 Himpunan Output Simetris (Agregasi MAX)</strong>
                       <p>
                         Sembilan aturan <span className="mono">IF–THEN</span> (R1–R9) menghitung
                         derajat aktivasi <span className="mono">α = MIN(μ_Akademik, μ_Tes)</span>{" "}
-                        dan menggabungkan kurva keluaran menggunakan operator{" "}
+                        dan memetakan keluaran ke 5 himpunan segitiga simetris:{" "}
+                        <span className="mono">SR [0, 0, 25]</span>,{" "}
+                        <span className="mono">R [0, 25, 50]</span>,{" "}
+                        <span className="mono">S [25, 50, 75]</span>,{" "}
+                        <span className="mono">T [50, 75, 100]</span>, dan{" "}
+                        <span className="mono">ST [75, 100, 100]</span> melalui operator{" "}
                         <span className="mono">MAX</span>.
                       </p>
                     </div>
@@ -320,12 +329,14 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">4</span>
                     <div>
-                      <strong>Defuzzifikasi Centroid (0–100)</strong>
+                      <strong>Defuzzifikasi Centroid (Rentang 8,33%–91,67%)</strong>
                       <p>
                         Titik pusat kurva agregasi dihitung melalui{" "}
-                        <span className="mono">Z* = ∫ z·μ(z) dz / ∫ μ(z) dz</span> dengan aturan
-                        trapesium (<span className="mono">step = 0.1</span>) menghasilkan skor akhir
-                        kelayakan 0–100.
+                        <span className="mono">Z* = ∫ z·μ(z) dz / ∫ μ(z) dz</span> dengan
+                        integrasi numerik (<span className="mono">step = 0.1</span>), menghasilkan
+                        skor kelayakan pada rentang teoritis{" "}
+                        <span className="mono">8,33%–91,67%</span> secara mulus tanpa saturasi
+                        hingga nilai <span className="mono">100</span>.
                       </p>
                     </div>
                   </div>
@@ -339,12 +350,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     style={{ width: "100%", height: "auto", display: "block" }}
                   >
                     <title id="pub-fuzzy-svg-title">
-                      Grafik Fungsi Keanggotaan Fuzzy Mamdani SI-PINAT
+                      Grafik Fungsi Keanggotaan Input Segitiga UNM Fuzzy Mamdani Model B+
                     </title>
                     <desc id="pub-fuzzy-svg-desc">
-                      Tiga kurva keanggotaan pada domain 0 sampai 100: Rendah trapesium pada 0, 0,
-                      20, 40; Sedang segitiga pada 20, 50, 80; dan Tinggi trapesium pada 60, 80,
-                      100, 100.
+                      Tiga kurva keanggotaan input Segitiga UNM pada domain 0 sampai 100: Rendah
+                      segitiga pada 0, 0, 50; Sedang segitiga pada 0, 50, 100; dan Tinggi segitiga
+                      pada 50, 100, 100. Variabel output memakai 5 himpunan simetris pada 0, 25, 50,
+                      75, 100.
                     </desc>
 
                     {/* Horizontal gridlines */}
@@ -368,11 +380,11 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <line x1="34" y1="16" x2="34" y2="124" stroke="#BFC7DD" strokeWidth="1.2" />
                     <line x1="34" y1="124" x2="344" y2="124" stroke="#BFC7DD" strokeWidth="1.2" />
 
-                    {/* Key vertex guides */}
+                    {/* Key vertex guides (25, 50, 75) */}
                     <line
-                      x1="96"
+                      x1="111.5"
                       y1="20"
-                      x2="96"
+                      x2="111.5"
                       y2="124"
                       stroke="#E9E6DE"
                       strokeDasharray="2 3"
@@ -386,42 +398,42 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       strokeDasharray="2 3"
                     />
                     <line
-                      x1="282"
+                      x1="266.5"
                       y1="20"
-                      x2="282"
+                      x2="266.5"
                       y2="124"
                       stroke="#E9E6DE"
                       strokeDasharray="2 3"
                     />
 
-                    {/* Shaded regions */}
-                    <polygon points="34,124 34,20 96,20 158,124" fill="rgba(168, 32, 42, 0.08)" />
-                    <polygon points="96,124 189,20 282,124" fill="rgba(106, 127, 192, 0.14)" />
-                    <polygon points="220,124 282,20 344,20 344,124" fill="rgba(1, 30, 96, 0.1)" />
+                    {/* Shaded regions (Segitiga UNM) */}
+                    <polygon points="34,124 34,20 189,124" fill="rgba(168, 32, 42, 0.08)" />
+                    <polygon points="34,124 189,20 344,124" fill="rgba(106, 127, 192, 0.14)" />
+                    <polygon points="189,124 344,20 344,124" fill="rgba(1, 30, 96, 0.1)" />
 
                     {/* Membership curves */}
                     <polyline
                       fill="none"
                       stroke="#A8202A"
                       strokeWidth="2.2"
-                      points="34,20 96,20 158,124"
+                      points="34,20 189,124"
                     />
                     <polyline
                       fill="none"
                       stroke="#6A7FC0"
                       strokeWidth="2.2"
-                      points="96,124 189,20 282,124"
+                      points="34,124 189,20 344,124"
                     />
                     <polyline
                       fill="none"
                       stroke="#011E60"
                       strokeWidth="2.2"
-                      points="220,124 282,20 344,20"
+                      points="189,124 344,20"
                     />
 
                     {/* Set Labels */}
                     <text
-                      x="65"
+                      x="52"
                       y="13"
                       textAnchor="middle"
                       fontSize="10"
@@ -441,7 +453,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       Sedang
                     </text>
                     <text
-                      x="313"
+                      x="326"
                       y="13"
                       textAnchor="middle"
                       fontSize="10"
@@ -462,14 +474,12 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       0.0
                     </text>
 
-                    {/* X ticks */}
+                    {/* X ticks (Skala UNM 0-25-50-75-100) */}
                     {[
                       { label: "0", x: 34 },
-                      { label: "20", x: 96 },
-                      { label: "40", x: 158 },
+                      { label: "25", x: 111.5 },
                       { label: "50", x: 189 },
-                      { label: "60", x: 220 },
-                      { label: "80", x: 282 },
+                      { label: "75", x: 266.5 },
                       { label: "100", x: 344 },
                     ].map((tick) => (
                       <text
@@ -485,8 +495,9 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     ))}
                   </svg>
                   <p className="pub-svg-caption">
-                    Kurva fungsi keanggotaan Fuzzy Mamdani (0–100): Rendah [0, 0, 20, 40], Sedang
-                    [20, 50, 80], dan Tinggi [60, 80, 100, 100].
+                    Kurva fungsi keanggotaan input Segitiga UNM (0–100): Rendah [0, 0, 50], Sedang
+                    [0, 50, 100], dan Tinggi [50, 100, 100], dipetakan ke 5 himpunan output simetris
+                    0–25–50–75–100 (SR, R, S, T, ST).
                   </p>
                 </div>
               </div>
@@ -544,8 +555,11 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 32 Mata Kuliah Semester 1–4 ({totalCredits} SKS)
               </h2>
               <p className="pub-section-desc">
-                Telusuri seluruh mata kuliah dasar Teknik Komputer beserta bobot relevansinya (
-                <span className="mono">0.1–1.0</span>) terhadap peminatan{" "}
+                Telusuri seluruh mata kuliah dasar Teknik Komputer beserta pemetaan bobot MK inti
+                eksklusif Model B+ (<span className="mono">5 ES</span> /{" "}
+                <span className="mono">8 SC</span> / <span className="mono">5 JDF</span>, dan{" "}
+                <span className="mono">14 MK</span> umum/fondasi berbobot{" "}
+                <span className="mono">0.0</span>) terhadap peminatan{" "}
                 <span className="mono">ES-01</span>, <span className="mono">SC-02</span>, dan{" "}
                 <span className="mono">JDF-03</span> berdasarkan Buku Panduan ACO JTIK UNM Vol. 8.
               </p>

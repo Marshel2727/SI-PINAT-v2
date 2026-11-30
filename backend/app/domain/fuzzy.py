@@ -11,34 +11,74 @@ from app.domain.curriculum import (
 )
 
 FuzzyLabel = Literal["LOW", "MEDIUM", "HIGH"]
+InputFuzzyLabel = FuzzyLabel
+OutputFuzzyLabel = Literal["VERY_LOW", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
 
 
 @dataclass(frozen=True)
 class FuzzySetDefinition:
-    code: FuzzyLabel
+    code: InputFuzzyLabel | OutputFuzzyLabel
     label_id: str
     shape: Literal["TRAPEZOID", "TRIANGLE"]
     points: tuple[Decimal, ...]
 
 
-PROPOSAL_FUZZY_SETS: dict[FuzzyLabel, FuzzySetDefinition] = {
+# Model B+ Input Fuzzy Sets — Segitiga UNM / Partisi Ruspini (0-50-100)
+INPUT_FUZZY_SETS: dict[InputFuzzyLabel, FuzzySetDefinition] = {
     "LOW": FuzzySetDefinition(
         code="LOW",
         label_id="Rendah",
-        shape="TRAPEZOID",
-        points=(Decimal("0"), Decimal("0"), Decimal("20"), Decimal("40")),
+        shape="TRIANGLE",
+        points=(Decimal("0"), Decimal("0"), Decimal("50")),
     ),
     "MEDIUM": FuzzySetDefinition(
         code="MEDIUM",
         label_id="Sedang",
         shape="TRIANGLE",
-        points=(Decimal("20"), Decimal("50"), Decimal("80")),
+        points=(Decimal("0"), Decimal("50"), Decimal("100")),
     ),
     "HIGH": FuzzySetDefinition(
         code="HIGH",
         label_id="Tinggi",
-        shape="TRAPEZOID",
-        points=(Decimal("60"), Decimal("80"), Decimal("100"), Decimal("100")),
+        shape="TRIANGLE",
+        points=(Decimal("50"), Decimal("100"), Decimal("100")),
+    ),
+}
+
+# Alias dipertahankan untuk kompatibilitas impor lama
+PROPOSAL_FUZZY_SETS = INPUT_FUZZY_SETS
+
+# Model B+ Output Fuzzy Sets — 5 Tingkatan Simetris (0-25-50-75-100)
+OUTPUT_FUZZY_SETS: dict[OutputFuzzyLabel, FuzzySetDefinition] = {
+    "VERY_LOW": FuzzySetDefinition(
+        code="VERY_LOW",
+        label_id="Sangat Rendah",
+        shape="TRIANGLE",
+        points=(Decimal("0"), Decimal("0"), Decimal("25")),
+    ),
+    "LOW": FuzzySetDefinition(
+        code="LOW",
+        label_id="Rendah",
+        shape="TRIANGLE",
+        points=(Decimal("0"), Decimal("25"), Decimal("50")),
+    ),
+    "MEDIUM": FuzzySetDefinition(
+        code="MEDIUM",
+        label_id="Sedang",
+        shape="TRIANGLE",
+        points=(Decimal("25"), Decimal("50"), Decimal("75")),
+    ),
+    "HIGH": FuzzySetDefinition(
+        code="HIGH",
+        label_id="Tinggi",
+        shape="TRIANGLE",
+        points=(Decimal("50"), Decimal("75"), Decimal("100")),
+    ),
+    "VERY_HIGH": FuzzySetDefinition(
+        code="VERY_HIGH",
+        label_id="Sangat Tinggi",
+        shape="TRIANGLE",
+        points=(Decimal("75"), Decimal("100"), Decimal("100")),
     ),
 }
 
@@ -46,14 +86,14 @@ PROPOSAL_FUZZY_SETS: dict[FuzzyLabel, FuzzySetDefinition] = {
 @dataclass(frozen=True)
 class FuzzyRule:
     code: str
-    academic: FuzzyLabel
-    competency: FuzzyLabel
-    output: FuzzyLabel
+    academic: InputFuzzyLabel
+    competency: InputFuzzyLabel
+    output: OutputFuzzyLabel
     description: str
 
 
 PROPOSAL_FUZZY_RULES: tuple[FuzzyRule, ...] = (
-    FuzzyRule("R1", "LOW", "LOW", "LOW", "Akademik Rendah AND Tes Rendah -> Kesesuaian Rendah"),
+    FuzzyRule("R1", "LOW", "LOW", "VERY_LOW", "Akademik Rendah AND Tes Rendah -> Kesesuaian Sangat Rendah"),
     FuzzyRule("R2", "LOW", "MEDIUM", "LOW", "Akademik Rendah AND Tes Sedang -> Kesesuaian Rendah"),
     FuzzyRule("R3", "LOW", "HIGH", "MEDIUM", "Akademik Rendah AND Tes Tinggi -> Kesesuaian Sedang"),
     FuzzyRule("R4", "MEDIUM", "LOW", "LOW", "Akademik Sedang AND Tes Rendah -> Kesesuaian Rendah"),
@@ -61,7 +101,7 @@ PROPOSAL_FUZZY_RULES: tuple[FuzzyRule, ...] = (
     FuzzyRule("R6", "MEDIUM", "HIGH", "HIGH", "Akademik Sedang AND Tes Tinggi -> Kesesuaian Tinggi"),
     FuzzyRule("R7", "HIGH", "LOW", "MEDIUM", "Akademik Tinggi AND Tes Rendah -> Kesesuaian Sedang"),
     FuzzyRule("R8", "HIGH", "MEDIUM", "HIGH", "Akademik Tinggi AND Tes Sedang -> Kesesuaian Tinggi"),
-    FuzzyRule("R9", "HIGH", "HIGH", "HIGH", "Akademik Tinggi AND Tes Tinggi -> Kesesuaian Tinggi"),
+    FuzzyRule("R9", "HIGH", "HIGH", "VERY_HIGH", "Akademik Tinggi AND Tes Tinggi -> Kesesuaian Sangat Tinggi"),
 )
 
 _ZERO = Decimal("0")
@@ -160,25 +200,21 @@ def _evaluate_mamdani_core(
     acad_q = round_dec(acad_raw, 4)
     comp_q = round_dec(comp_raw, 4)
 
-    acad_raw_degrees: dict[FuzzyLabel, Decimal] = {
-        "LOW": membership_degree(acad_q, PROPOSAL_FUZZY_SETS["LOW"]),
-        "MEDIUM": membership_degree(acad_q, PROPOSAL_FUZZY_SETS["MEDIUM"]),
-        "HIGH": membership_degree(acad_q, PROPOSAL_FUZZY_SETS["HIGH"]),
+    acad_raw_degrees: dict[InputFuzzyLabel, Decimal] = {
+        label: membership_degree(acad_q, fs)
+        for label, fs in INPUT_FUZZY_SETS.items()
     }
-    comp_raw_degrees: dict[FuzzyLabel, Decimal] = {
-        "LOW": membership_degree(comp_q, PROPOSAL_FUZZY_SETS["LOW"]),
-        "MEDIUM": membership_degree(comp_q, PROPOSAL_FUZZY_SETS["MEDIUM"]),
-        "HIGH": membership_degree(comp_q, PROPOSAL_FUZZY_SETS["HIGH"]),
+    comp_raw_degrees: dict[InputFuzzyLabel, Decimal] = {
+        label: membership_degree(comp_q, fs)
+        for label, fs in INPUT_FUZZY_SETS.items()
     }
 
     acad_degrees = {k: float(round_dec(v, 4)) for k, v in acad_raw_degrees.items()}
     comp_degrees = {k: float(round_dec(v, 4)) for k, v in comp_raw_degrees.items()}
 
     # Use unrounded alpha values for output aggregation; round only for trace output
-    max_alpha_by_output: dict[FuzzyLabel, Decimal] = {
-        "LOW": _ZERO,
-        "MEDIUM": _ZERO,
-        "HIGH": _ZERO,
+    max_alpha_by_output: dict[OutputFuzzyLabel, Decimal] = {
+        label: _ZERO for label in OUTPUT_FUZZY_SETS
     }
     rule_activations: list[dict[str, Any]] = []
 
@@ -201,17 +237,14 @@ def _evaluate_mamdani_core(
             }
         )
 
-    z_grid = _build_z_grid(step_dec)
-    low_set = PROPOSAL_FUZZY_SETS["LOW"]
-    med_set = PROPOSAL_FUZZY_SETS["MEDIUM"]
-    high_set = PROPOSAL_FUZZY_SETS["HIGH"]
+    def _aggregated_output_mu(z_val: Decimal) -> Decimal:
+        return max(
+            min(max_alpha_by_output[label], membership_degree(z_val, fs))
+            for label, fs in OUTPUT_FUZZY_SETS.items()
+        )
 
-    mu_grid: list[Decimal] = []
-    for z in z_grid:
-        mu_low = min(max_alpha_by_output["LOW"], membership_degree(z, low_set))
-        mu_med = min(max_alpha_by_output["MEDIUM"], membership_degree(z, med_set))
-        mu_high = min(max_alpha_by_output["HIGH"], membership_degree(z, high_set))
-        mu_grid.append(max(mu_low, mu_med, mu_high))
+    z_grid = _build_z_grid(step_dec)
+    mu_grid: list[Decimal] = [_aggregated_output_mu(z) for z in z_grid]
 
     area = _ZERO
     moment = _ZERO
@@ -235,11 +268,8 @@ def _evaluate_mamdani_core(
     chart_mu: list[float] = []
     for zi in range(101):
         zd = Decimal(zi)
-        mu_low = min(max_alpha_by_output["LOW"], membership_degree(zd, low_set))
-        mu_med = min(max_alpha_by_output["MEDIUM"], membership_degree(zd, med_set))
-        mu_high = min(max_alpha_by_output["HIGH"], membership_degree(zd, high_set))
         chart_z.append(float(zi))
-        chart_mu.append(float(round_dec(max(mu_low, mu_med, mu_high), 4)))
+        chart_mu.append(float(round_dec(_aggregated_output_mu(zd), 4)))
 
     trace: dict[str, Any] = {
         "academicInput": float(round_dec(acad_q, 2)),
@@ -301,45 +331,45 @@ def compute_academic_scores_by_track(
 def _build_advice(spec_name: str, academic: Decimal, competency: Decimal) -> str:
     acad_2 = round_dec(academic, 2)
     comp_2 = round_dec(competency, 2)
-    sixty = Decimal("60")
-    seventy = Decimal("70")
+    fifty = Decimal("50")
+    seventy_five = Decimal("75")
 
-    if academic < sixty and competency < sixty:
+    if academic < fifty and competency < fifty:
         return (
             f"Nilai mata kuliah dan skor tes {spec_name} masih rendah. "
             "Sebaiknya konsultasikan dengan Dosen PA sebelum memilih jalur ini."
         )
-    if academic < sixty and competency >= seventy:
+    if academic < fifty and competency >= seventy_five:
         return (
             f"Hasil tes {spec_name} sudah kuat, namun nilai mata kuliah terkait "
             f"masih perlu ditingkatkan (akademik {acad_2:.2f})."
         )
-    if academic < sixty:
+    if academic < fifty:
         return (
             f"Skor tes {spec_name} cukup ({comp_2:.2f}), namun nilai mata kuliah terkait "
             f"masih rendah ({acad_2:.2f}) dan perlu ditingkatkan."
         )
-    if academic >= seventy and competency < sixty:
+    if academic >= seventy_five and competency < fifty:
         return (
             f"Nilai mata kuliah {spec_name} sudah tinggi ({acad_2:.2f}), "
             f"namun hasil tes kompetensinya masih rendah ({comp_2:.2f})."
         )
-    if competency < sixty:
+    if competency < fifty:
         return (
             f"Nilai mata kuliah {spec_name} cukup ({acad_2:.2f}), namun hasil tes "
             f"kompetensinya masih rendah ({comp_2:.2f}) sehingga perlu pendalaman materi."
         )
-    if academic < seventy and competency < seventy:
+    if academic < seventy_five and competency < seventy_five:
         return (
             f"Capaian akademik ({acad_2:.2f}) dan tes kompetensi ({comp_2:.2f}) pada jalur "
             f"{spec_name} cukup seimbang, namun masih berpeluang ditingkatkan."
         )
-    if academic < seventy:
+    if academic < seventy_five:
         return (
             f"Hasil tes {spec_name} sudah kuat ({comp_2:.2f}) dan nilai mata kuliah cukup baik "
             f"({acad_2:.2f}); pertahankan konsistensi belajar Anda."
         )
-    if competency < seventy:
+    if competency < seventy_five:
         return (
             f"Nilai mata kuliah {spec_name} sudah tinggi ({acad_2:.2f}) dengan skor tes cukup "
             f"({comp_2:.2f}); perkuat latihan teknis pada jalur ini."

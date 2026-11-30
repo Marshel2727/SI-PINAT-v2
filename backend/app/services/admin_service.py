@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import timedelta
 import io
 import json
@@ -37,8 +38,10 @@ from app.db.models import (
 )
 from app.domain.curriculum import COURSES, SPECIALIZATION_MAP, SPECIALIZATIONS
 from app.domain.fuzzy import (
+    FuzzySetDefinition,
+    INPUT_FUZZY_SETS,
+    OUTPUT_FUZZY_SETS,
     PROPOSAL_FUZZY_RULES,
-    PROPOSAL_FUZZY_SETS,
     compute_recommendations_from_track_scores,
     round_dec,
 )
@@ -877,6 +880,18 @@ def export_students_xlsx(
     return buf.getvalue()
 
 
+def _serialize_fuzzy_sets(fuzzy_sets: Mapping[Any, FuzzySetDefinition]) -> list[dict[str, Any]]:
+    return [
+        {
+            "code": fs.code,
+            "labelId": fs.label_id,
+            "shape": fs.shape,
+            "points": [float(p) for p in fs.points],
+        }
+        for fs in fuzzy_sets.values()
+    ]
+
+
 def get_reference_data() -> dict[str, Any]:
     return {
         "specializations": [
@@ -910,15 +925,8 @@ def get_reference_data() -> dict[str, Any]:
             }
             for q in QUESTION_BANK
         ],
-        "fuzzySets": [
-            {
-                "code": fs.code,
-                "labelId": fs.label_id,
-                "shape": fs.shape,
-                "points": [float(p) for p in fs.points],
-            }
-            for fs in PROPOSAL_FUZZY_SETS.values()
-        ],
+        "fuzzySets": _serialize_fuzzy_sets(INPUT_FUZZY_SETS),
+        "outputFuzzySets": _serialize_fuzzy_sets(OUTPUT_FUZZY_SETS),
         "fuzzyRules": [
             {
                 "code": r.code,

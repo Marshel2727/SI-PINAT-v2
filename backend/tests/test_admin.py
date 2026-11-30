@@ -368,9 +368,22 @@ def test_admin_reference_simulator_and_audit_logs(client) -> None:
     assert "correctIndex" in ref["questions"][0]
     assert "correctLetter" in ref["questions"][0]
     assert len(ref["fuzzySets"]) == 3
+    assert [fs["code"] for fs in ref["fuzzySets"]] == ["LOW", "MEDIUM", "HIGH"]
+    assert all(fs["shape"] == "TRIANGLE" for fs in ref["fuzzySets"])
+    assert len(ref["outputFuzzySets"]) == 5
+    assert [fs["code"] for fs in ref["outputFuzzySets"]] == [
+        "VERY_LOW",
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "VERY_HIGH",
+    ]
+    assert all(fs["shape"] == "TRIANGLE" for fs in ref["outputFuzzySets"])
     assert len(ref["fuzzyRules"]) == 9
+    assert ref["fuzzyRules"][0]["output"] == "VERY_LOW"
+    assert ref["fuzzyRules"][-1]["output"] == "VERY_HIGH"
 
-    # Simulator valid request
+    # Simulator valid request (Model B+ exact outputs)
     sim_res = client.post(
         "/api/admin/simulator",
         json={
@@ -385,10 +398,18 @@ def test_admin_reference_simulator_and_audit_logs(client) -> None:
     assert sim_res.status_code == 200
     sim = sim_res.json()["data"]
     assert len(sim["recommendations"]) == 3
+    assert [
+        (r["specializationCode"], r["suitabilityScore"], r["rankPosition"])
+        for r in sim["recommendations"]
+    ] == [
+        ("ES-01", 73.35, 1),
+        ("SC-02", 61.88, 2),
+        ("JDF-03", 58.37, 3),
+    ]
     assert sim["topCodes"] == ["ES-01"]
     assert sim["hasTie"] is False
     assert sim["preferenceStatus"] == "EVALUASI_MINAT"
-    assert sim["gapToTop"] > 0
+    assert sim["gapToTop"] == 11.47
 
     # Simulator invalid score -> 422
     bad_sim = client.post(

@@ -114,48 +114,49 @@ export interface CourseMaster {
 /**
  * Katalog 32 Mata Kuliah Teknik Komputer UNM Semester 1–4 (90 SKS)
  * Kode & SKS mengikuti Buku Panduan ACO JTIK UNM Vol. 8,
- * Bobot relevansi (0.1 - 1.0) mengikuti Tabel 3 Proposal SI-PINAT.
+ * Bobot relevansi mengikuti Model B+ Opsi 1 (eksklusif: 5 MK ES-01, 8 MK SC-02,
+ * 5 MK JDF-03, dan 14 MK umum/fondasi berbobot 0).
  */
 export const COURSES: CourseMaster[] = [
   // Semester 1 (22 SKS)
-  { no: 1, code: "21B01C105", name: "Pendidikan Pancasila", semester: 1, credits: 2, weights: { "ES-01": 0.1, "SC-02": 0.1, "JDF-03": 0.1 } },
-  { no: 2, code: "21B01C104", name: "Aljabar Linear I", semester: 1, credits: 3, weights: { "ES-01": 0.6, "SC-02": 0.9, "JDF-03": 0.5 } },
-  { no: 3, code: "21B01C103", name: "Bahasa Indonesia", semester: 1, credits: 2, weights: { "ES-01": 0.1, "SC-02": 0.1, "JDF-03": 0.1 } },
-  { no: 4, code: "21B01C108", name: "Sistem Digital", semester: 1, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0.5, "JDF-03": 0.6 } },
-  { no: 5, code: "21B01C102", name: "Algoritme & Pemrograman Dasar", semester: 1, credits: 3, weights: { "ES-01": 0.8, "SC-02": 0.9, "JDF-03": 0.8 } },
-  { no: 6, code: "21B01C107", name: "Bahasa Inggris", semester: 1, credits: 3, weights: { "ES-01": 0.2, "SC-02": 0.2, "JDF-03": 0.2 } },
-  { no: 7, code: "21B10C101", aliases: ["21B01C101"], name: "Rangkaian Elektronika", semester: 1, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0.3, "JDF-03": 0.5 } },
-  { no: 8, code: "21B01C106", name: "Pengantar Teknik Komputer", semester: 1, credits: 3, weights: { "ES-01": 0.5, "SC-02": 0.5, "JDF-03": 0.5 } },
+  { no: 1, code: "21B01C105", name: "Pendidikan Pancasila", semester: 1, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 2, code: "21B01C104", name: "Aljabar Linear I", semester: 1, credits: 3, weights: { "ES-01": 0, "SC-02": 0.9, "JDF-03": 0 } },
+  { no: 3, code: "21B01C103", name: "Bahasa Indonesia", semester: 1, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 4, code: "21B01C108", name: "Sistem Digital", semester: 1, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 5, code: "21B01C102", name: "Algoritme & Pemrograman Dasar", semester: 1, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 6, code: "21B01C107", name: "Bahasa Inggris", semester: 1, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 7, code: "21B10C101", aliases: ["21B01C101"], name: "Rangkaian Elektronika", semester: 1, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 8, code: "21B01C106", name: "Pengantar Teknik Komputer", semester: 1, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
 
   // Semester 2 (22 SKS)
-  { no: 9, code: "21B01C202", name: "Aljabar Linear II", semester: 2, credits: 3, weights: { "ES-01": 0.5, "SC-02": 0.9, "JDF-03": 0.5 } },
-  { no: 10, code: "21B01C207", name: "Sistem Operasi", semester: 2, credits: 3, weights: { "ES-01": 0.7, "SC-02": 0.6, "JDF-03": 0.9 } },
-  { no: 11, code: "21B01C201", name: "Arsitektur & Organisasi Komputer", semester: 2, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0.5, "JDF-03": 0.7 } },
-  { no: 12, code: "21B01C206", name: "Basis Data + Lab", semester: 2, credits: 3, weights: { "ES-01": 0.4, "SC-02": 0.9, "JDF-03": 0.7 } },
-  { no: 13, code: "21B01C205", name: "Pendidikan Agama", semester: 2, credits: 2, weights: { "ES-01": 0.1, "SC-02": 0.1, "JDF-03": 0.1 } },
-  { no: 14, code: "21B01C204", name: "Struktur Data + Lab", semester: 2, credits: 3, weights: { "ES-01": 0.7, "SC-02": 1.0, "JDF-03": 0.7 } },
-  { no: 15, code: "21B01C203", name: "Pendidikan Kewarganegaraan", semester: 2, credits: 2, weights: { "ES-01": 0.1, "SC-02": 0.1, "JDF-03": 0.1 } },
-  { no: 16, code: "21B01C208", name: "Jaringan Komputer + Lab", semester: 2, credits: 3, weights: { "ES-01": 0.6, "SC-02": 0.5, "JDF-03": 1.0 } },
+  { no: 9, code: "21B01C202", name: "Aljabar Linear II", semester: 2, credits: 3, weights: { "ES-01": 0, "SC-02": 0.9, "JDF-03": 0 } },
+  { no: 10, code: "21B01C207", name: "Sistem Operasi", semester: 2, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0.9 } },
+  { no: 11, code: "21B01C201", name: "Arsitektur & Organisasi Komputer", semester: 2, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 12, code: "21B01C206", name: "Basis Data + Lab", semester: 2, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0.7 } },
+  { no: 13, code: "21B01C205", name: "Pendidikan Agama", semester: 2, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 14, code: "21B01C204", name: "Struktur Data + Lab", semester: 2, credits: 3, weights: { "ES-01": 0, "SC-02": 1.0, "JDF-03": 0 } },
+  { no: 15, code: "21B01C203", name: "Pendidikan Kewarganegaraan", semester: 2, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 16, code: "21B01C208", name: "Jaringan Komputer + Lab", semester: 2, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 1.0 } },
 
   // Semester 3 (23 SKS)
-  { no: 17, code: "21B01C305", name: "Inovasi Teknologi", semester: 3, credits: 2, weights: { "ES-01": 0.5, "SC-02": 0.5, "JDF-03": 0.5 } },
-  { no: 18, code: "21B01C304", name: "Matematika Diskrit", semester: 3, credits: 3, weights: { "ES-01": 0.6, "SC-02": 0.9, "JDF-03": 0.8 } },
-  { no: 19, code: "21B01C303", name: "Analisis & Desain Algoritme", semester: 3, credits: 3, weights: { "ES-01": 0.7, "SC-02": 1.0, "JDF-03": 0.7 } },
-  { no: 20, code: "21B01C308", name: "Desain Antarmuka Pengguna", semester: 3, credits: 3, weights: { "ES-01": 0.4, "SC-02": 0.7, "JDF-03": 0.5 } },
-  { no: 21, code: "21B01C302", name: "Sistem Mikroprosesor + Lab", semester: 3, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0.4, "JDF-03": 0.6 } },
-  { no: 22, code: "21B01C307", name: "Pemrograman Web", semester: 3, credits: 3, weights: { "ES-01": 0.4, "SC-02": 0.7, "JDF-03": 0.8 } },
-  { no: 23, code: "21B01C301", name: "Pemrograman Lanjut", semester: 3, credits: 3, weights: { "ES-01": 0.7, "SC-02": 0.9, "JDF-03": 0.7 } },
-  { no: 24, code: "21B01C306", name: "Kecerdasan Buatan", semester: 3, credits: 3, weights: { "ES-01": 0.6, "SC-02": 1.0, "JDF-03": 0.6 } },
+  { no: 17, code: "21B01C305", name: "Inovasi Teknologi", semester: 3, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 18, code: "21B01C304", name: "Matematika Diskrit", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 19, code: "21B01C303", name: "Analisis & Desain Algoritme", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 1.0, "JDF-03": 0 } },
+  { no: 20, code: "21B01C308", name: "Desain Antarmuka Pengguna", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 21, code: "21B01C302", name: "Sistem Mikroprosesor + Lab", semester: 3, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 22, code: "21B01C307", name: "Pemrograman Web", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0.8 } },
+  { no: 23, code: "21B01C301", name: "Pemrograman Lanjut", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 24, code: "21B01C306", name: "Kecerdasan Buatan", semester: 3, credits: 3, weights: { "ES-01": 0, "SC-02": 1.0, "JDF-03": 0 } },
 
   // Semester 4 (23 SKS)
-  { no: 25, code: "21B01C402", name: "Statistik & Probabilitas", semester: 4, credits: 3, weights: { "ES-01": 0.5, "SC-02": 1.0, "JDF-03": 0.6 } },
-  { no: 26, code: "21B01C407", name: "Pemrograman Mobile", semester: 4, credits: 3, weights: { "ES-01": 0.6, "SC-02": 0.7, "JDF-03": 0.6 } },
-  { no: 27, code: "21B01C401", name: "Etika Profesi", semester: 4, credits: 2, weights: { "ES-01": 0.1, "SC-02": 0.1, "JDF-03": 0.1 } },
-  { no: 28, code: "21B01C406", name: "Rekayasa Perangkat Lunak", semester: 4, credits: 3, weights: { "ES-01": 0.6, "SC-02": 0.9, "JDF-03": 0.7 } },
-  { no: 29, code: "21B01C405", name: "Internet of Things (IoT)", semester: 4, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0.7, "JDF-03": 0.9 } },
-  { no: 30, code: "21B01C404", name: "Keamanan Informasi", semester: 4, credits: 3, weights: { "ES-01": 0.5, "SC-02": 0.6, "JDF-03": 1.0 } },
-  { no: 31, code: "21B01C403", name: "Pemodelan & Metode Numerik", semester: 4, credits: 3, weights: { "ES-01": 0.7, "SC-02": 0.9, "JDF-03": 0.5 } },
-  { no: 32, code: "21B01C408", name: "Logika Fuzzy", semester: 4, credits: 3, weights: { "ES-01": 0.7, "SC-02": 1.0, "JDF-03": 0.5 } },
+  { no: 25, code: "21B01C402", name: "Statistik & Probabilitas", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 1.0, "JDF-03": 0 } },
+  { no: 26, code: "21B01C407", name: "Pemrograman Mobile", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 27, code: "21B01C401", name: "Etika Profesi", semester: 4, credits: 2, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 28, code: "21B01C406", name: "Rekayasa Perangkat Lunak", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 29, code: "21B01C405", name: "Internet of Things (IoT)", semester: 4, credits: 3, weights: { "ES-01": 1.0, "SC-02": 0, "JDF-03": 0 } },
+  { no: 30, code: "21B01C404", name: "Keamanan Informasi", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 0, "JDF-03": 1.0 } },
+  { no: 31, code: "21B01C403", name: "Pemodelan & Metode Numerik", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 0.9, "JDF-03": 0 } },
+  { no: 32, code: "21B01C408", name: "Logika Fuzzy", semester: 4, credits: 3, weights: { "ES-01": 0, "SC-02": 1.0, "JDF-03": 0 } },
 ];
 
 export const COURSE_BY_CODE: Map<string, CourseMaster> = (() => {
