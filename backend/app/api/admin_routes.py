@@ -18,6 +18,8 @@ from app.schemas.admin import (
     AdminCourseWeightsBulkRequest,
     AdminLoginRequest,
     AdminProfilePatchRequest,
+    AdminQuestionCreateRequest,
+    AdminQuestionUpdateRequest,
     AdminResetPasswordRequest,
     AdminSimulatorRequest,
     AdminStudentCreateRequest,
@@ -48,6 +50,14 @@ from app.services.course_service import (
     list_admin_courses,
     recalculate_completed_students,
     update_course,
+)
+from app.services.question_service import (
+    MAX_QUESTIONS_PER_TRACK,
+    compute_test_packet_size,
+    create_question,
+    delete_question,
+    list_admin_questions,
+    update_question,
 )
 
 admin_router = APIRouter(prefix="/api/admin")
@@ -287,6 +297,56 @@ def delete_admin_course(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     data = delete_course(db, admin, course_id, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.get("/questions")
+def get_admin_questions(
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    del admin
+    return {
+        "ok": True,
+        "data": {
+            "questions": list_admin_questions(db),
+            "maxPerTrack": MAX_QUESTIONS_PER_TRACK,
+            "effectivePacketCount": compute_test_packet_size(db),
+        },
+    }
+
+
+@admin_router.post("/questions", status_code=201)
+def post_admin_question(
+    body: AdminQuestionCreateRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = create_question(db, admin, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.patch("/questions/{question_id}")
+def patch_admin_question(
+    question_id: int,
+    body: AdminQuestionUpdateRequest,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = update_question(db, admin, question_id, body, get_client_ip(request))
+    return {"ok": True, "data": data}
+
+
+@admin_router.delete("/questions/{question_id}")
+def delete_admin_question(
+    question_id: int,
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = delete_question(db, admin, question_id, get_client_ip(request))
     return {"ok": True, "data": data}
 
 

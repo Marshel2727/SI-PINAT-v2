@@ -6,6 +6,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -289,6 +290,35 @@ class Course(Base):
         Numeric(4, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
     )
     aliases_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class TestQuestion(Base):
+    __tablename__ = "questions"
+    __table_args__ = (
+        Index("ix_questions_spec_active", "specialization_code", "is_active"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    specialization_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    level: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="Menengah", server_default="Menengah"
+    )
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    options_json: Mapped[str] = mapped_column(Text, nullable=False)
+    answer_letter: Mapped[str] = mapped_column(String(2), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("1")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )

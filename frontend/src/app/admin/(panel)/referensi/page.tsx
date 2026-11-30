@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Edit3,
   HelpCircle,
   Pencil,
   Plus,
@@ -20,10 +21,13 @@ import type {
   AdminCourseCreateInput,
   AdminCourseUpdateInput,
   AdminCourseWeightsBulkResult,
+  AdminQuestionCreateInput,
+  AdminQuestionUpdateInput,
   AdminRecalculateResult,
   AdminReferenceCourse,
   AdminReferenceFuzzySet,
   AdminReferencePayload,
+  AdminReferenceQuestion,
 } from "@/lib/adminTypes";
 import {
   onFieldBlur,
@@ -36,6 +40,11 @@ import { SPECIALIZATION_MAP } from "@/lib/curriculum";
 const COURSE_TRACK_CODES = ["ES-01", "SC-02", "JDF-03"] as const;
 type TrackCode = (typeof COURSE_TRACK_CODES)[number];
 
+const MAX_QUESTIONS_PER_TRACK = 10;
+const QUESTION_LEVELS = ["Dasar", "Menengah", "Lanjut"] as const;
+const ANSWER_LETTERS = ["A", "B", "C", "D"] as const;
+type AnswerLetter = (typeof ANSWER_LETTERS)[number];
+
 type WeightDraftMap = Record<number, Record<TrackCode, string>>;
 
 type CourseDialogState =
@@ -44,6 +53,12 @@ type CourseDialogState =
   | { kind: "edit"; course: AdminReferenceCourse }
   | { kind: "delete"; course: AdminReferenceCourse }
   | { kind: "recalculate" };
+
+type QuestionDialogState =
+  | { kind: "none" }
+  | { kind: "create" }
+  | { kind: "edit"; question: AdminReferenceQuestion }
+  | { kind: "delete"; question: AdminReferenceQuestion };
 
 const OUTPUT_BADGE_MAP: Record<string, { label: string; badgeClass: string }> = {
   VERY_LOW: { label: "SR (Sangat Rendah)", badgeClass: "badge badge-danger" },
@@ -156,7 +171,11 @@ export default function AdminReferencePage() {
   const [tab, setTab] = useState<"courses" | "questions" | "fuzzy">("courses");
   const [courseQuery, setCourseQuery] = useState("");
   const [semesterFilter, setSemesterFilter] = useState<"all" | "1" | "2" | "3" | "4">("all");
+  const [questionQuery, setQuestionQuery] = useState("");
   const [specFilter, setSpecFilter] = useState("");
+  const [questionStatusFilter, setQuestionStatusFilter] = useState<"all" | "active" | "inactive">(
+    "all"
+  );
 
   // Inline bulk weights state
   const [weightDrafts, setWeightDrafts] = useState<WeightDraftMap>({});
@@ -169,6 +188,20 @@ export default function AdminReferencePage() {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
+
+  // Question CRUD modal state
+  const [qDialog, setQDialog] = useState<QuestionDialogState>({ kind: "none" });
+  const [qDialogBusy, setQDialogBusy] = useState(false);
+  const [qDialogError, setQDialogError] = useState<string | null>(null);
+  const [qCode, setQCode] = useState("");
+  const [qSpecCode, setQSpecCode] = useState<TrackCode>("ES-01");
+  const [qTopic, setQTopic] = useState("");
+  const [qLevel, setQLevel] = useState("Menengah");
+  const [qPrompt, setQPrompt] = useState("");
+  const [qOptions, setQOptions] = useState<[string, string, string, string]>(["", "", "", ""]);
+  const [qAnswerLetter, setQAnswerLetter] = useState<AnswerLetter>("A");
+  const [qExplanation, setQExplanation] = useState("");
+  const [qIsActive, setQIsActive] = useState(true);
 
   // Form fields for create / edit course
   const [fNo, setFNo] = useState("");
@@ -275,11 +308,54 @@ export default function AdminReferencePage() {
     return { totalCourses: courses.length, totalCredits, commonCount, trackCounts, emptyTracks };
   }, [data, weightDrafts]);
 
+  const questionSummary = useMemo(() => {
+    const questions = data?.questions ?? [];
+    const byTrack: Record<TrackCode, { total: number; active: number; sampled: number }> = {
+      "ES-01": { total: 0, active: 0, sampled: 0 },
+      "SC-02": { total: 0, active: 0, sampled: 0 },
+      "JDF-03": { total: 0, active: 0, sampled: 0 },
+    };
+    let activeTotal = 0;
+
+    for (const q of questions) {
+      if (q.isActive) activeTotal += 1;
+      const track = byTrack[q.specializationCode as TrackCode];
+      if (track) {
+        track.total += 1;
+        if (q.isActive) track.active += 1;
+      }
+    }
+
+    let effectivePacketTotal = 0;
+    for (const code of COURSE_TRACK_CODES) {
+      byTrack[code].sampled = Math.min(MAX_QUESTIONS_PER_TRACK, byTrack[code].active);
+      effectivePacketTotal += byTrack[code].sampled;
+    }
+
+    return {
+      total: questions.length,
+      activeTotal,
+      inactiveTotal: questions.length - activeTotal,
+      effectivePacketTotal,
+      byTrack,
+    };
+  }, [data]);
+
   const filteredQuestions = useMemo(() => {
     if (!data) return [];
-    if (!specFilter) return data.questions;
-    return data.questions.filter((q) => q.specializationCode === specFilter);
-  }, [data, specFilter]);
+    const qText = questionQuery.trim().toLowerCase();
+    return data.questions.filter((item) => {
+      if (specFilter && item.specializationCode !== specFilter) return false;
+      if (questionStatusFilter === "active" && !item.isActive) return false;
+      if (questionStatusFilter === "inactive" && item.isActive) return false;
+      if (!qText) return true;
+      return (
+        item.code.toLowerCase().includes(qText) ||
+        item.prompt.toLowerCase().includes(qText) ||
+        (item.topic ?? "").toLowerCase().includes(qText)
+      );
+    });
+  }, [data, questionQuery, specFilter, questionStatusFilter]);
 
   function handleDraftWeightChange(courseId: number, track: TrackCode, value: string) {
     setBannerSuccess(null);
@@ -511,6 +587,155 @@ export default function AdminReferencePage() {
       );
     } finally {
       setDialogBusy(false);
+    }
+  }
+
+  function openCreateQuestionDialog() {
+    const defaultTrack: TrackCode =
+      specFilter === "SC-02" || specFilter === "JDF-03" ? specFilter : "ES-01";
+    setQDialogError(null);
+    setQCode("");
+    setQSpecCode(defaultTrack);
+    setQTopic("");
+    setQLevel("Menengah");
+    setQPrompt("");
+    setQOptions(["", "", "", ""]);
+    setQAnswerLetter("A");
+    setQExplanation("");
+    setQIsActive(true);
+    setQDialog({ kind: "create" });
+  }
+
+  function openEditQuestionDialog(question: AdminReferenceQuestion) {
+    setQDialogError(null);
+    setQCode(question.code);
+    setQSpecCode(
+      (COURSE_TRACK_CODES.includes(question.specializationCode as TrackCode)
+        ? question.specializationCode
+        : "ES-01") as TrackCode
+    );
+    setQTopic(question.topic ?? "");
+    setQLevel(question.level || "Menengah");
+    setQPrompt(question.prompt);
+    setQOptions([
+      question.options[0] ?? "",
+      question.options[1] ?? "",
+      question.options[2] ?? "",
+      question.options[3] ?? "",
+    ]);
+    const upperLetter = question.correctLetter.toUpperCase();
+    setQAnswerLetter(
+      (ANSWER_LETTERS.includes(upperLetter as AnswerLetter) ? upperLetter : "A") as AnswerLetter
+    );
+    setQExplanation(question.explanation ?? "");
+    setQIsActive(question.isActive);
+    setQDialog({ kind: "edit", question });
+  }
+
+  function updateQuestionOption(index: number, value: string) {
+    setQOptions((prev) => {
+      const next: [string, string, string, string] = [...prev] as [string, string, string, string];
+      next[index] = value;
+      return next;
+    });
+  }
+
+  async function handleQuestionSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!validateAdminForm(e.currentTarget)) return;
+
+    const cleanedCode = qCode.trim().toUpperCase();
+    if (cleanedCode.length < 2 || cleanedCode.length > 32 || /\s/.test(cleanedCode)) {
+      setQDialogError("Kode soal harus 2–32 karakter tanpa spasi.");
+      return;
+    }
+
+    const cleanedPrompt = qPrompt.trim();
+    if (!cleanedPrompt) {
+      setQDialogError("Pertanyaan wajib diisi.");
+      return;
+    }
+
+    const cleanedOptions = qOptions.map((opt) => opt.trim());
+    if (cleanedOptions.length !== 4 || cleanedOptions.some((opt) => opt.length === 0)) {
+      setQDialogError("Keempat opsi jawaban (A–D) wajib diisi.");
+      return;
+    }
+
+    setQDialogBusy(true);
+    setQDialogError(null);
+    setBannerSuccess(null);
+    setBannerError(null);
+
+    try {
+      if (qDialog.kind === "create") {
+        const payload: AdminQuestionCreateInput = {
+          code: cleanedCode,
+          specializationCode: qSpecCode,
+          topic: qTopic.trim(),
+          level: qLevel.trim() || "Menengah",
+          prompt: cleanedPrompt,
+          options: cleanedOptions,
+          answerLetter: qAnswerLetter,
+          explanation: qExplanation.trim(),
+          isActive: qIsActive,
+        };
+        const res = await adminFetch<{ question: AdminReferenceQuestion }>("/questions", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        setQDialog({ kind: "none" });
+        await loadReference();
+        setBannerSuccess(`Soal ${res.question.code} berhasil ditambahkan ke bank soal.`);
+      } else if (qDialog.kind === "edit") {
+        const payload: AdminQuestionUpdateInput = {
+          ...(qDialog.question.usageCount === 0 ? { code: cleanedCode } : {}),
+          specializationCode: qSpecCode,
+          topic: qTopic.trim(),
+          level: qLevel.trim() || "Menengah",
+          prompt: cleanedPrompt,
+          options: cleanedOptions,
+          answerLetter: qAnswerLetter,
+          explanation: qExplanation.trim(),
+          isActive: qIsActive,
+        };
+        const res = await adminFetch<{ question: AdminReferenceQuestion }>(
+          `/questions/${qDialog.question.id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          }
+        );
+        setQDialog({ kind: "none" });
+        await loadReference();
+        setBannerSuccess(`Soal ${res.question.code} berhasil diperbarui.`);
+      }
+    } catch (err) {
+      setQDialogError(err instanceof AdminApiError ? err.message : "Gagal menyimpan soal tes.");
+    } finally {
+      setQDialogBusy(false);
+    }
+  }
+
+  async function handleConfirmDeleteQuestion() {
+    if (qDialog.kind !== "delete") return;
+    setQDialogBusy(true);
+    setQDialogError(null);
+    setBannerSuccess(null);
+    setBannerError(null);
+
+    try {
+      const res = await adminFetch<{ deleted: boolean; id: number; code: string }>(
+        `/questions/${qDialog.question.id}`,
+        { method: "DELETE" }
+      );
+      setQDialog({ kind: "none" });
+      await loadReference();
+      setBannerSuccess(`Soal ${res.code} berhasil dihapus dari bank soal.`);
+    } catch (err) {
+      setQDialogError(err instanceof AdminApiError ? err.message : "Gagal menghapus soal tes.");
+    } finally {
+      setQDialogBusy(false);
     }
   }
 
@@ -903,30 +1128,118 @@ export default function AdminReferencePage() {
       )}
 
       {tab === "questions" && (
-        <section className="admin-card" style={{ display: "grid", gap: 10 }}>
-          <div className="admin-toolbar">
-            <h2 id={questionsHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-              Bank Soal Tes Kompetensi ({filteredQuestions.length})
-            </h2>
-            <select
-              aria-label="Filter peminatan soal"
-              value={specFilter}
-              onChange={(e) => setSpecFilter(e.target.value)}
-              style={{
-                width: "auto",
-                minHeight: 34,
-                padding: "5px 10px",
-                border: "1px solid var(--border-strong)",
-                borderRadius: 6,
-              }}
+        <section className="admin-card" style={{ display: "grid", gap: 12 }}>
+          <div className="admin-toolbar" style={{ alignItems: "flex-start" }}>
+            <div>
+              <h2 id={questionsHeadingId} className="admin-card-title" style={{ margin: 0 }}>
+                Bank Soal Tes Kompetensi ({filteredQuestions.length} / {data.questions.length})
+              </h2>
+              <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
+                Mode 2 (Sampling Acak): tiap mahasiswa menerima maks{" "}
+                <span className="mono">{MAX_QUESTIONS_PER_TRACK}</span> soal aktif per peminatan
+                (maks {MAX_QUESTIONS_PER_TRACK * 3} soal per paket tes).
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={openCreateQuestionDialog}
             >
-              <option value="">Semua Peminatan</option>
-              {data.specializations.map((sp) => (
-                <option key={sp.code} value={sp.code}>
-                  {sp.code} — {sp.shortName}
-                </option>
-              ))}
-            </select>
+              <Plus size={14} aria-hidden="true" />
+              <span>Tambah Soal</span>
+            </button>
+          </div>
+
+          {/* Live Summary Pills per Track */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              alignItems: "center",
+              padding: "8px 12px",
+              borderRadius: 8,
+              background: "var(--surface-alt)",
+              border: "1px solid var(--border)",
+              fontSize: 12,
+            }}
+          >
+            <span className="badge mono">
+              Bank: {questionSummary.activeTotal} Aktif · {questionSummary.inactiveTotal} Nonaktif
+            </span>
+            <span className="badge badge-success mono">
+              Paket Tes Efektif: {questionSummary.effectivePacketTotal} Soal (maks{" "}
+              {MAX_QUESTIONS_PER_TRACK}/jalur)
+            </span>
+            {COURSE_TRACK_CODES.map((code) => {
+              const info = questionSummary.byTrack[code];
+              return (
+                <span
+                  key={code}
+                  className={info.active === 0 ? "badge badge-danger mono" : "badge badge-gold mono"}
+                  title={`Bank aktif: ${info.active} (${info.total} total) → Paket siswa: ${info.sampled} soal`}
+                >
+                  {code}: {info.active} aktif → {info.sampled}/{MAX_QUESTIONS_PER_TRACK} paket
+                </span>
+              );
+            })}
+          </div>
+
+          {/* Search & Filters */}
+          <div className="admin-toolbar" style={{ gap: 10 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", flex: 1 }}>
+              <input
+                type="text"
+                className="admin-filter-search"
+                placeholder="Cari kode / pertanyaan / topik…"
+                aria-label="Cari soal tes"
+                value={questionQuery}
+                onChange={(e) => setQuestionQuery(e.target.value)}
+                style={{
+                  minHeight: 34,
+                  padding: "5px 10px",
+                  border: "1px solid var(--border-strong)",
+                  borderRadius: 6,
+                }}
+              />
+              <select
+                aria-label="Filter peminatan soal"
+                value={specFilter}
+                onChange={(e) => setSpecFilter(e.target.value)}
+                style={{
+                  width: "auto",
+                  minHeight: 34,
+                  padding: "5px 10px",
+                  border: "1px solid var(--border-strong)",
+                  borderRadius: 6,
+                }}
+              >
+                <option value="">Semua Peminatan</option>
+                {data.specializations.map((sp) => (
+                  <option key={sp.code} value={sp.code}>
+                    {sp.code} — {sp.shortName}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter status soal"
+                value={questionStatusFilter}
+                onChange={(e) =>
+                  setQuestionStatusFilter(e.target.value as "all" | "active" | "inactive")
+                }
+                style={{
+                  width: "auto",
+                  minHeight: 34,
+                  padding: "5px 10px",
+                  border: "1px solid var(--border-strong)",
+                  borderRadius: 6,
+                }}
+              >
+                <option value="all">Semua Status</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </select>
+            </div>
           </div>
 
           <div
@@ -940,47 +1253,126 @@ export default function AdminReferencePage() {
                 <tr>
                   <th>Kode</th>
                   <th>Peminatan</th>
-                  <th>Pertanyaan &amp; Opsi</th>
+                  <th>Pertanyaan, Opsi &amp; Penjelasan</th>
                   <th>Kunci</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredQuestions.map((q) => (
-                  <tr key={q.code}>
-                    <td data-label="Kode" className="mono">
-                      <strong>{q.code}</strong>
-                    </td>
-                    <td data-label="Peminatan">
-                      <span className="badge">
-                        {SPECIALIZATION_MAP[q.specializationCode]?.shortName ??
-                          q.specializationCode}
-                      </span>
-                    </td>
-                    <td data-label="Pertanyaan & Opsi">
-                      <div style={{ fontWeight: 600, marginBottom: 4 }}>{q.prompt}</div>
-                      <details className="admin-details">
-                        <summary>Lihat Opsi (A–D)</summary>
-                        <ol type="A" style={{ margin: "4px 0 0 18px", padding: 0, display: "grid", gap: 2 }}>
-                          {q.options.map((opt, idx) => (
-                            <li
-                              key={idx}
-                              style={
-                                idx === q.correctIndex
-                                  ? { fontWeight: 700, color: "var(--success)" }
-                                  : undefined
-                              }
-                            >
-                              {opt}
-                            </li>
-                          ))}
-                        </ol>
-                      </details>
-                    </td>
-                    <td data-label="Kunci">
-                      <span className="badge badge-success mono">{q.correctLetter}</span>
+                {filteredQuestions.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      data-label="Info"
+                      style={{ textAlign: "center", color: "var(--text-muted)" }}
+                    >
+                      Tidak ada soal tes yang sesuai filter.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredQuestions.map((q) => (
+                    <tr key={q.id ?? q.code}>
+                      <td data-label="Kode">
+                        <div style={{ display: "grid", gap: 4 }}>
+                          <strong className="mono">{q.code}</strong>
+                          <div>
+                            <span
+                              className={
+                                q.isActive ? "badge badge-success" : "badge admin-badge-muted"
+                              }
+                            >
+                              {q.isActive ? "Aktif" : "Nonaktif"}
+                            </span>
+                          </div>
+                          {q.usageCount > 0 && (
+                            <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                              Dipakai: {q.usageCount}x
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td data-label="Peminatan">
+                        <div style={{ display: "grid", gap: 4 }}>
+                          <div>
+                            <span className="badge">
+                              {SPECIALIZATION_MAP[q.specializationCode]?.shortName ??
+                                q.specializationCode}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
+                            {q.topic || "Umum"} · {q.level || "Menengah"}
+                          </span>
+                        </div>
+                      </td>
+                      <td data-label="Pertanyaan, Opsi & Penjelasan">
+                        <div style={{ fontWeight: 600, marginBottom: 4 }}>{q.prompt}</div>
+                        <details className="admin-details">
+                          <summary>
+                            Lihat Opsi (A–D){q.explanation ? " & Pembahasan" : ""}
+                          </summary>
+                          <ol
+                            type="A"
+                            style={{ margin: "4px 0 0 18px", padding: 0, display: "grid", gap: 2 }}
+                          >
+                            {q.options.map((opt, idx) => (
+                              <li
+                                key={idx}
+                                style={
+                                  idx === q.correctIndex
+                                    ? { fontWeight: 700, color: "var(--success)" }
+                                    : undefined
+                                }
+                              >
+                                {opt}
+                              </li>
+                            ))}
+                          </ol>
+                          {q.explanation && (
+                            <div
+                              style={{
+                                marginTop: 8,
+                                paddingTop: 6,
+                                borderTop: "1px solid var(--border)",
+                                fontSize: 12,
+                                color: "var(--text-muted)",
+                              }}
+                            >
+                              <strong>Pembahasan:</strong> {q.explanation}
+                            </div>
+                          )}
+                        </details>
+                      </td>
+                      <td data-label="Kunci">
+                        <span className="badge badge-success mono">{q.correctLetter}</span>
+                      </td>
+                      <td data-label="Aksi">
+                        <div style={{ display: "inline-flex", gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            title={`Edit ${q.code}`}
+                            aria-label={`Edit soal ${q.code}`}
+                            onClick={() => openEditQuestionDialog(q)}
+                          >
+                            <Edit3 size={13} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger-outline btn-sm"
+                            title={`Hapus ${q.code}`}
+                            aria-label={`Hapus soal ${q.code}`}
+                            onClick={() => {
+                              setQDialogError(null);
+                              setQDialog({ kind: "delete", question: q });
+                            }}
+                          >
+                            <Trash2 size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1366,6 +1758,268 @@ export default function AdminReferencePage() {
             </button>
           </div>
         </div>
+      </AdminDialog>
+
+      {/* Dialog Tambah / Edit Soal Tes */}
+      <AdminDialog
+        open={qDialog.kind === "create" || qDialog.kind === "edit"}
+        onClose={() => !qDialogBusy && setQDialog({ kind: "none" })}
+        title={
+          qDialog.kind === "edit"
+            ? `Edit Soal Tes (${qDialog.question.code})`
+            : "Tambah Soal Tes Baru"
+        }
+        maxWidth={640}
+      >
+        <form onSubmit={handleQuestionSubmit} noValidate style={{ display: "grid", gap: 12 }}>
+          <div className="grid-2">
+            <div className="admin-field">
+              <label htmlFor="q-code">Kode Soal</label>
+              <input
+                id="q-code"
+                type="text"
+                required
+                minLength={2}
+                maxLength={32}
+                placeholder="ES-11"
+                disabled={qDialog.kind === "edit" && qDialog.question.usageCount > 0}
+                value={qCode}
+                onChange={(e) => setQCode(e.target.value.toUpperCase())}
+                onInvalid={onFieldInvalid}
+                onBlur={onFieldBlur}
+                onInput={onFieldInput}
+                className="mono"
+              />
+              {qDialog.kind === "edit" && qDialog.question.usageCount > 0 ? (
+                <span style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3, display: "block" }}>
+                  Kode dikunci karena soal sudah dipakai pada {qDialog.question.usageCount} riwayat
+                  tes mahasiswa.
+                </span>
+              ) : (
+                <span className="admin-field-error">
+                  Kode soal wajib diisi (2–32 karakter tanpa spasi).
+                </span>
+              )}
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="q-spec">Peminatan</label>
+              <select
+                id="q-spec"
+                value={qSpecCode}
+                onChange={(e) => setQSpecCode(e.target.value as TrackCode)}
+              >
+                {data.specializations.map((sp) => (
+                  <option key={sp.code} value={sp.code}>
+                    {sp.code} — {sp.shortName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid-2">
+            <div className="admin-field">
+              <label htmlFor="q-topic">Topik (opsional)</label>
+              <input
+                id="q-topic"
+                type="text"
+                maxLength={120}
+                placeholder="Contoh: Mikrokontroler & PWM"
+                value={qTopic}
+                onChange={(e) => setQTopic(e.target.value)}
+              />
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="q-level">Tingkat Kesulitan</label>
+              <select id="q-level" value={qLevel} onChange={(e) => setQLevel(e.target.value)}>
+                {!QUESTION_LEVELS.includes(qLevel as (typeof QUESTION_LEVELS)[number]) && (
+                  <option value={qLevel}>{qLevel}</option>
+                )}
+                {QUESTION_LEVELS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="q-prompt">Pertanyaan</label>
+            <textarea
+              id="q-prompt"
+              rows={3}
+              required
+              placeholder="Tuliskan pertanyaan soal tes kompetensi…"
+              value={qPrompt}
+              onChange={(e) => setQPrompt(e.target.value)}
+              onInvalid={onFieldInvalid}
+              onBlur={onFieldBlur}
+              onInput={onFieldInput}
+            />
+            <span className="admin-field-error">Pertanyaan wajib diisi.</span>
+          </div>
+
+          <div className="grid-2">
+            {ANSWER_LETTERS.map((letter, idx) => (
+              <div key={letter} className="admin-field">
+                <label htmlFor={`q-opt-${letter}`}>Opsi {letter}</label>
+                <input
+                  id={`q-opt-${letter}`}
+                  type="text"
+                  required
+                  placeholder={`Isi opsi jawaban ${letter}`}
+                  value={qOptions[idx] ?? ""}
+                  onChange={(e) => updateQuestionOption(idx, e.target.value)}
+                  onInvalid={onFieldInvalid}
+                  onBlur={onFieldBlur}
+                  onInput={onFieldInput}
+                />
+                <span className="admin-field-error">Opsi {letter} wajib diisi.</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid-2" style={{ alignItems: "end" }}>
+            <div className="admin-field">
+              <label htmlFor="q-answer">Kunci Jawaban</label>
+              <select
+                id="q-answer"
+                value={qAnswerLetter}
+                onChange={(e) => setQAnswerLetter(e.target.value as AnswerLetter)}
+              >
+                {ANSWER_LETTERS.map((letter) => (
+                  <option key={letter} value={letter}>
+                    Opsi {letter}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 38,
+                fontSize: 13,
+                fontWeight: 600,
+                color: "var(--navy)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={qIsActive}
+                onChange={(e) => setQIsActive(e.target.checked)}
+                style={{ width: "auto", minHeight: "auto" }}
+              />
+              <span>Aktif (ikut disampling ke paket tes)</span>
+            </label>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="q-explanation">Penjelasan / Pembahasan (opsional)</label>
+            <textarea
+              id="q-explanation"
+              rows={2}
+              placeholder="Penjelasan singkat jawaban benar…"
+              value={qExplanation}
+              onChange={(e) => setQExplanation(e.target.value)}
+            />
+          </div>
+
+          {qDialogError && (
+            <div className="notice notice-danger" role="alert">
+              {qDialogError}
+            </div>
+          )}
+
+          <div className="admin-dialog-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setQDialog({ kind: "none" })}
+              disabled={qDialogBusy}
+            >
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={qDialogBusy}>
+              {qDialogBusy
+                ? "Menyimpan…"
+                : qDialog.kind === "edit"
+                  ? "Simpan Perubahan"
+                  : "Tambah Soal"}
+            </button>
+          </div>
+        </form>
+      </AdminDialog>
+
+      {/* Dialog Konfirmasi Hapus Soal Tes */}
+      <AdminDialog
+        open={qDialog.kind === "delete"}
+        onClose={() => !qDialogBusy && setQDialog({ kind: "none" })}
+        title="Hapus Soal Tes"
+        maxWidth={480}
+      >
+        {qDialog.kind === "delete" && (
+          <div style={{ display: "grid", gap: 12 }}>
+            <p style={{ margin: 0, fontSize: 13.5 }}>
+              Anda yakin ingin menghapus soal{" "}
+              <strong className="mono">{qDialog.question.code}</strong>?
+            </p>
+            <div
+              style={{
+                padding: "8px 10px",
+                borderRadius: 6,
+                background: "var(--surface-alt)",
+                border: "1px solid var(--border)",
+                fontSize: 12.5,
+              }}
+            >
+              {qDialog.question.prompt}
+            </div>
+            {qDialog.question.usageCount > 0 && (
+              <div className="notice notice-gold" style={{ fontSize: 12.5 }}>
+                Soal ini memiliki riwayat penggunaan pada{" "}
+                <strong>{qDialog.question.usageCount}</strong> item tes mahasiswa.
+              </div>
+            )}
+            {qDialog.question.activeTestingCount > 0 && (
+              <div className="notice notice-danger" role="alert" style={{ fontSize: 12.5 }}>
+                Tidak dapat dihapus saat ini: soal sedang digunakan oleh{" "}
+                <strong>{qDialog.question.activeTestingCount}</strong> mahasiswa yang berstatus{" "}
+                <strong>TESTING</strong>. Nonaktifkan soal terlebih dahulu bila tidak ingin dipakai
+                di paket tes baru.
+              </div>
+            )}
+            {qDialogError && (
+              <div className="notice notice-danger" role="alert">
+                {qDialogError}
+              </div>
+            )}
+            <div className="admin-dialog-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setQDialog({ kind: "none" })}
+                disabled={qDialogBusy}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => void handleConfirmDeleteQuestion()}
+                disabled={qDialogBusy || qDialog.question.activeTestingCount > 0}
+              >
+                {qDialogBusy ? "Menghapus…" : "Ya, Hapus Soal"}
+              </button>
+            </div>
+          </div>
+        )}
       </AdminDialog>
     </>
   );

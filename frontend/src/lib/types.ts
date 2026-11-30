@@ -108,6 +108,7 @@ export interface RecommendationItem {
 export interface StudentDashboardPayload {
   student: StudentProfile;
   courses?: CourseMaster[];
+  activeQuestionCount?: number;
   grades: GradeItem[];
   lockedTestScores: LockedScoreItem[];
   recommendations: RecommendationItem[];

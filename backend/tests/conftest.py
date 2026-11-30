@@ -17,6 +17,7 @@ from app.core.security import (
 from app.db.models import Base, Student
 from app.db.session import get_db
 from app.main import create_app
+from app.services.question_service import seed_questions
 
 
 @pytest.fixture
@@ -70,6 +71,7 @@ def db_session() -> Generator[Session, None, None]:
         session.commit()
         seed_admin(session)
         seed_courses(session)
+        seed_questions(session)
         yield session
     finally:
         session.close()

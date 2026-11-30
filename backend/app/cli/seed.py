@@ -138,12 +138,15 @@ def seed_courses(db: Session | None = None) -> int:
 
 
 def main() -> None:
+    from app.services.question_service import seed_questions
+
     count = seed_students()
     admin_count = seed_admin()
     course_count = seed_courses()
+    question_count = seed_questions()
     print(
         f"Seeded/updated {count} student accounts, created {admin_count} admin account(s), "
-        f"and seeded {course_count} course(s)."
+        f"seeded {course_count} course(s), and seeded {question_count} question(s)."
     )
 
 

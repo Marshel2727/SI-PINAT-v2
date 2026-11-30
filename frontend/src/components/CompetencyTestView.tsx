@@ -6,12 +6,13 @@ import type { ClientTestItem } from "@/lib/types";
 import { pickNextUnansweredQuestionIndex } from "@/lib/test-helpers";
 
 interface Props {
+  activeQuestionCount?: number;
   onCompleted: () => Promise<void>;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 
-export function CompetencyTestView({ onCompleted }: Props) {
+export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Props) {
   const [items, setItems] = useState<ClientTestItem[] | null>(null);
   const itemsRef = useRef<ClientTestItem[] | null>(null);
   itemsRef.current = items;
@@ -161,12 +162,12 @@ export function CompetencyTestView({ onCompleted }: Props) {
       <section className="card card-accent-gold" data-tour="tour-step-test">
         <span className="eyebrow">TAHAP 3: TES KOMPETENSI AKADEMIK</span>
         <h2 style={{ margin: "0 0 8px", fontSize: 20, color: "var(--navy)" }}>
-          Petunjuk Tes Kompetensi (30 Soal)
+          Petunjuk Tes Kompetensi ({activeQuestionCount} Soal)
         </h2>
         <div className="notice notice-gold" style={{ marginBottom: 16 }}>
           <strong>Ketentuan Penting Sebelum Memulai:</strong>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-            <li>Tes terdiri dari <strong>30 soal pilihan ganda</strong>.</li>
+            <li>Tes terdiri dari <strong>{activeQuestionCount} soal pilihan ganda</strong>.</li>
             <li>Waktu pengerjaan <strong>15 menit</strong> sejak tombol Mulai Tes ditekan.</li>
             <li>
               <strong>Hanya dapat dikerjakan 1 kali:</strong> setelah tes selesai, skor tes akan <strong>dikunci permanen</strong> di database dan soal tidak bisa dikerjakan ulang.

@@ -9,7 +9,10 @@ import {
   KeyRound,
   Plus,
   RotateCcw,
+  Search,
+  SlidersHorizontal,
   Trash2,
+  X,
 } from "lucide-react";
 import { AdminDialog } from "@/components/AdminDialog";
 import {
@@ -252,6 +255,7 @@ export default function AdminStudentsPage() {
   }
 
   const exportUrl = buildAdminExportUrl({ search, status, prodi });
+  const hasActiveFilters = Boolean(search.trim() || status || prodi.trim());
 
   return (
     <>
@@ -286,20 +290,23 @@ export default function AdminStudentsPage() {
       )}
 
       {/* Filter Bar */}
-      <section className="admin-card">
+      <section className="admin-card admin-filter-card">
         <div className="admin-toolbar">
           <div className="admin-filters">
-            <input
-              type="text"
-              className="admin-filter-search"
-              placeholder="Cari NIM atau nama mahasiswa…"
-              aria-label="Cari NIM atau nama mahasiswa"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
+            <div className="admin-filter-field is-search">
+              <Search size={15} className="admin-filter-field-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="admin-filter-search"
+                placeholder="Cari NIM atau nama mahasiswa…"
+                aria-label="Cari NIM atau nama mahasiswa"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
             <select
               className="admin-filter-select"
               aria-label="Filter status asesmen"
@@ -315,19 +322,37 @@ export default function AdminStudentsPage() {
               <option value="GRADES_READY">Nilai Siap</option>
               <option value="NOT_STARTED">Belum Mulai</option>
             </select>
-            <input
-              type="text"
-              className="admin-filter-select"
-              placeholder="Filter prodi…"
-              aria-label="Filter program studi"
-              value={prodi}
-              onChange={(e) => {
-                setProdi(e.target.value);
-                setPage(1);
-              }}
-            />
+            <div className="admin-filter-field is-compact">
+              <SlidersHorizontal size={14} className="admin-filter-field-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="admin-filter-input"
+                placeholder="Filter prodi…"
+                aria-label="Filter program studi"
+                value={prodi}
+                onChange={(e) => {
+                  setProdi(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="admin-filter-reset"
+                onClick={() => {
+                  setSearch("");
+                  setStatus("");
+                  setProdi("");
+                  setPage(1);
+                }}
+              >
+                <X size={13} aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
-          <span className="mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <span className="admin-toolbar-count mono">
             Total: <strong>{payload?.total ?? 0}</strong>
           </span>
         </div>

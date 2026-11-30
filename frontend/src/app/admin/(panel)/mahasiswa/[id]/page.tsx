@@ -364,7 +364,7 @@ export default function AdminStudentDetailPage({
 
           <section className="admin-card" style={{ display: "grid", gap: 10 }}>
             <h2 id={testHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-              Rincian 30 Soal Tes
+              Rincian {testItems.length} Soal Tes
             </h2>
             <div
               className="admin-table-wrap"

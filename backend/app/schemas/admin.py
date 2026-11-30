@@ -73,6 +73,30 @@ class AdminCourseWeightsBulkRequest(StrictBaseModel):
     recalculateCompleted: bool = False
 
 
+class AdminQuestionCreateRequest(StrictBaseModel):
+    code: str
+    specializationCode: SpecializationCode
+    topic: str = ""
+    level: str = "Menengah"
+    prompt: str
+    options: list[str]
+    answerLetter: str
+    explanation: str = ""
+    isActive: bool = True
+
+
+class AdminQuestionUpdateRequest(StrictBaseModel):
+    code: str | None = None
+    specializationCode: SpecializationCode | None = None
+    topic: str | None = None
+    level: str | None = None
+    prompt: str | None = None
+    options: list[str] | None = None
+    answerLetter: str | None = None
+    explanation: str | None = None
+    isActive: bool | None = None
+
+
 class SimulatorTrackInput(StrictBaseModel):
     specializationCode: SpecializationCode
     academicScore: float

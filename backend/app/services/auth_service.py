@@ -31,6 +31,7 @@ from app.db.models import (
 from app.domain.curriculum import SPECIALIZATION_MAP
 from app.domain.fuzzy import round_dec
 from app.services.course_service import list_course_masters, serialize_course_master
+from app.services.question_service import compute_test_packet_size
 
 _SPEC_ORDER = {"ES-01": 0, "SC-02": 1, "JDF-03": 2}
 _NIM_PATTERN = re.compile(r"^[0-9]{8,20}$")
@@ -294,6 +295,7 @@ def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
     return {
         "student": serialize_student_profile(student),
         "courses": [serialize_course_master(c) for c in active_courses],
+        "activeQuestionCount": compute_test_packet_size(db),
         "grades": grades,
         "lockedTestScores": locked_test_scores,
         "recommendations": recommendations,

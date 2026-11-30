@@ -45,9 +45,9 @@ from app.domain.fuzzy import (
     compute_recommendations_from_track_scores,
     round_dec,
 )
-from app.domain.questions import QUESTION_BANK, answer_letter_to_index
 from app.domain.transcript_parser import safe_spreadsheet_text
 from app.services.course_service import list_admin_courses, list_course_masters
+from app.services.question_service import list_active_questions, list_admin_questions
 from app.schemas.admin import (
     AdminProfilePatchRequest,
     AdminSimulatorRequest,
@@ -774,7 +774,7 @@ def get_dashboard_summary(db: Session) -> dict[str, Any]:
             "inProgressCount": in_progress_count,
             "notStartedCount": not_started_count,
             "totalCourses": len(list_course_masters(db)),
-            "totalQuestions": len(QUESTION_BANK),
+            "totalQuestions": len(list_active_questions(db)),
             "totalRules": len(PROPOSAL_FUZZY_RULES),
         },
         "topDistribution": top_distribution,
@@ -921,17 +921,7 @@ def get_reference_data(db: Session) -> dict[str, Any]:
             for s in SPECIALIZATIONS
         ],
         "courses": list_admin_courses(db),
-        "questions": [
-            {
-                "code": q["code"],
-                "specializationCode": q["specialization_code"],
-                "prompt": q["prompt"],
-                "options": list(q["options"]),
-                "correctIndex": answer_letter_to_index(q["answer"]),
-                "correctLetter": q["answer"].strip().upper(),
-            }
-            for q in QUESTION_BANK
-        ],
+        "questions": list_admin_questions(db),
         "fuzzySets": _serialize_fuzzy_sets(INPUT_FUZZY_SETS),
         "outputFuzzySets": _serialize_fuzzy_sets(OUTPUT_FUZZY_SETS),
         "fuzzyRules": [

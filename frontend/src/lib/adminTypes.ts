@@ -194,12 +194,43 @@ export interface AdminRecalculateResult {
 }
 
 export interface AdminReferenceQuestion {
+  id: number;
   code: string;
   specializationCode: SpecializationCode;
+  topic: string;
+  level: string;
   prompt: string;
   options: string[];
   correctIndex: number;
   correctLetter: string;
+  explanation: string;
+  isActive: boolean;
+  usageCount: number;
+  activeTestingCount: number;
+}
+
+export interface AdminQuestionCreateInput {
+  code: string;
+  specializationCode: SpecializationCode;
+  topic: string;
+  level: string;
+  prompt: string;
+  options: [string, string, string, string] | string[];
+  answerLetter: string;
+  explanation: string;
+  isActive: boolean;
+}
+
+export interface AdminQuestionUpdateInput {
+  code?: string;
+  specializationCode?: SpecializationCode;
+  topic?: string;
+  level?: string;
+  prompt?: string;
+  options?: [string, string, string, string] | string[];
+  answerLetter?: string;
+  explanation?: string;
+  isActive?: boolean;
 }
 
 export interface AdminReferenceFuzzySet {

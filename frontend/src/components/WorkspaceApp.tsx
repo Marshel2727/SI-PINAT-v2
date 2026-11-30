@@ -162,7 +162,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
     {
       num: "3",
       title: "Tes Kompetensi",
-      subtitle: step3Done ? "Skor Terkunci" : "30 Soal",
+      subtitle: step3Done ? "Skor Terkunci" : `${data.activeQuestionCount ?? 30} Soal`,
       done: step3Done,
       active: step1Done && step2Done && !step3Done,
       locked: step3Done,
@@ -419,6 +419,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
             {!student.testLocked && (
               hasGrades && preferredCode ? (
                 <CompetencyTestView
+                  activeQuestionCount={data.activeQuestionCount ?? 30}
                   onCompleted={async () => {
                     pendingStepScrollRef.current = "results";
                     await refreshData();

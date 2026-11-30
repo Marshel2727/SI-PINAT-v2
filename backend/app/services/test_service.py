@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from decimal import Decimal
 import json
 from typing import Any
@@ -22,6 +23,11 @@ from app.domain.questions import (
     generate_randomized_test_packet,
 )
 from app.services.course_service import list_course_masters
+from app.services.question_service import (
+    MAX_QUESTIONS_PER_TRACK,
+    get_question_map,
+    list_active_questions,
+)
 
 DURATION_SECONDS = 900
 TIMEOUT_GRACE_SECONDS = 5
@@ -37,8 +43,21 @@ def _lock_student(db: Session, student_id: int) -> Student:
     return student
 
 
-def _serialize_client_item(item: StudentTestItem) -> dict[str, Any]:
-    question = QUESTION_BY_CODE[item.question_code]
+def _resolve_question(
+    question_code: str,
+    question_map: Mapping[str, dict[str, Any]],
+) -> dict[str, Any]:
+    question = question_map.get(question_code.upper()) or QUESTION_BY_CODE.get(question_code)
+    if question is None:
+        raise AppError(404, f"Data soal {question_code} tidak ditemukan.")
+    return question
+
+
+def _serialize_client_item(
+    item: StudentTestItem,
+    question_map: Mapping[str, dict[str, Any]],
+) -> dict[str, Any]:
+    question = _resolve_question(item.question_code, question_map)
     option_order: list[int] = json.loads(item.option_order_json)
     raw_options: list[str] = question["options"]
     shuffled_options = [raw_options[idx] for idx in option_order]
@@ -52,7 +71,7 @@ def _serialize_client_item(item: StudentTestItem) -> dict[str, Any]:
 
 
 def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
-    """Start a randomized 30-question competency test or resume the active attempt."""
+    """Start a randomized competency test packet (max 10 per track) or resume the active attempt."""
     student = _lock_student(db, student_id)
     if student.test_locked:
         raise AppError(403, "Tes kompetensi sudah selesai dan terkunci permanen.")
@@ -83,7 +102,13 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
     ).scalars().all()
 
     if not items:
-        packet = generate_randomized_test_packet()
+        active_questions = list_active_questions(db)
+        packet = generate_randomized_test_packet(
+            active_questions,
+            max_per_track=MAX_QUESTIONS_PER_TRACK,
+        )
+        if not packet:
+            raise AppError(400, "Bank soal tes kompetensi belum tersedia.")
         for entry in packet:
             db.add(
                 StudentTestItem(
@@ -114,6 +139,7 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
         if changed:
             db.commit()
 
+    question_map = get_question_map(db)
     elapsed = max(
         0,
         int((utcnow_naive() - student.test_started_at).total_seconds())
@@ -123,7 +149,7 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
     remaining_seconds = max(0, DURATION_SECONDS - elapsed)
 
     return {
-        "items": [_serialize_client_item(it) for it in items],
+        "items": [_serialize_client_item(it, question_map) for it in items],
         "startedAt": student.test_started_at.isoformat() + "Z" if student.test_started_at else None,
         "remainingSeconds": remaining_seconds,
     }
@@ -153,7 +179,8 @@ def save_test_answer(
     if item is None:
         raise AppError(404, "Item soal tes tidak ditemukan.")
 
-    question = QUESTION_BY_CODE[item.question_code]
+    question_map = get_question_map(db)
+    question = _resolve_question(item.question_code, question_map)
     option_order: list[int] = json.loads(item.option_order_json)
     correct_orig_idx = answer_letter_to_index(question["answer"])
     chosen_orig_idx = option_order[selected_display_index]
@@ -184,7 +211,7 @@ def complete_test_and_compute(
         .where(StudentTestItem.student_id == student.id)
         .order_by(StudentTestItem.order_no.asc())
     ).scalars().all()
-    if len(items) != 30:
+    if not items:
         raise AppError(400, "Paket soal tes kompetensi belum lengkap atau belum dimulai.")
 
     active_courses = list_course_masters(db)
@@ -207,7 +234,7 @@ def complete_test_and_compute(
         if not allow_incomplete_on_timeout:
             raise AppError(
                 422,
-                f"Masih ada {unanswered} soal yang belum dijawab. Lengkapi seluruh 30 soal sebelum menyelesaikan tes.",
+                f"Masih ada {unanswered} soal yang belum dijawab. Lengkapi seluruh {len(items)} soal sebelum menyelesaikan tes.",
             )
         if elapsed < DURATION_SECONDS:
             raise AppError(
