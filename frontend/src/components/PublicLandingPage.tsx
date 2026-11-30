@@ -363,7 +363,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       <p>
                         Titik pusat kurva agregasi dihitung melalui{" "}
                         <span className="mono">Z* = ∫ z·μ(z) dz / ∫ μ(z) dz</span> dengan
-                        integrasi numerik (<span className="mono">step = 0.1</span>), menghasilkan
+                        integrasi numerik (<span className="mono">step = 0,3</span>), menghasilkan
                         skor kelayakan pada rentang teoritis{" "}
                         <span className="mono">8,33%–91,67%</span> secara mulus tanpa saturasi
                         hingga nilai <span className="mono">100</span>.
