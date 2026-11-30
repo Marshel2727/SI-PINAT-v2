@@ -953,6 +953,19 @@ table.data-table tbody tr:nth-child(even) {
   border-color: var(--gold);
 }
 
+.login-concept-card .pill-field input:-webkit-autofill,
+.login-concept-card .pill-field input:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px #365199 inset;
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+}
+
+.login-concept-card .pill-field input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #405eac inset;
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+}
+
 .pill-icon,
 .pill-icon-btn {
   position: absolute;

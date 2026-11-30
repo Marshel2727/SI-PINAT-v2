@@ -242,11 +242,12 @@ export default function RegisterPage() {
             <button
               type="button"
               aria-label={showPwd ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              aria-pressed={showPwd}
               onClick={() => setShowPwd((v) => !v)}
               className="pill-icon-btn"
               title={showPwd ? "Sembunyikan sandi" : "Lihat sandi"}
             >
-              {showPwd ? <EyeOff size={16} /> : <Lock size={16} />}
+              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
 

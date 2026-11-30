@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Home, Info, Lock, User, X } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Home, Info, User, X } from "lucide-react";
 import { LoginTrackArtwork } from "@/components/LoginTrackArtwork";
 import { SPECIALIZATIONS } from "@/lib/curriculum";
 
@@ -114,11 +114,12 @@ export default function LoginPage() {
             <button
               type="button"
               aria-label={showPwd ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              aria-pressed={showPwd}
               onClick={() => setShowPwd((v) => !v)}
               className="pill-icon-btn"
               title={showPwd ? "Sembunyikan sandi" : "Lihat sandi"}
             >
-              {showPwd ? <EyeOff size={16} /> : <Lock size={16} />}
+              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
 
