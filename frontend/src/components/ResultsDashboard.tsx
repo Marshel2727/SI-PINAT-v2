@@ -338,9 +338,9 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
           <section className="card card-accent-top">
             <div className="section-header">
               <div>
-                <span className="eyebrow">TRANSPARANSI METODE MAMDANI</span>
+                <span className="eyebrow">TRANSPARANSI METODE SUGENO ORDE-0</span>
                 <h3 style={{ margin: 0, color: "var(--navy)" }}>
-                  Jejak Fuzzifikasi, Evaluasi 9 Aturan MIN, Agregasi MAX &amp; Centroid
+                  Jejak Fuzzifikasi, Evaluasi 9 Aturan MIN, Konstanta Singleton &amp; Weighted Average
                 </h3>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

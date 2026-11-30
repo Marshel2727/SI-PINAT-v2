@@ -6,10 +6,13 @@ from app.domain.fuzzy import (
     OUTPUT_FUZZY_SETS,
     PROPOSAL_FUZZY_RULES,
     PROPOSAL_FUZZY_SETS,
+    SUGENO_OUTPUT_CONSTANTS,
     _build_advice,
-    _build_z_grid,
     compute_full_recommendations,
+    compute_recommendations_from_track_scores,
     evaluate_mamdani,
+    evaluate_sugeno,
+    membership_degree,
     round_dec,
 )
 
@@ -19,7 +22,7 @@ def test_curriculum_has_32_courses_and_90_sks() -> None:
     assert sum(course.credits for course in COURSES) == 90
 
 
-def test_model_b_plus_exclusive_weights_5_8_5_and_14_zeros() -> None:
+def test_exclusive_weights_5_8_5_and_14_zeros() -> None:
     es_courses = [c for c in COURSES if c.weights["ES-01"] > Decimal("0")]
     sc_courses = [c for c in COURSES if c.weights["SC-02"] > Decimal("0")]
     jdf_courses = [c for c in COURSES if c.weights["JDF-03"] > Decimal("0")]
@@ -55,7 +58,7 @@ def test_model_b_plus_exclusive_weights_5_8_5_and_14_zeros() -> None:
     }
 
 
-def test_model_b_plus_fuzzy_sets_and_rules_definition() -> None:
+def test_sugeno_fuzzy_sets_singletons_and_rules_definition() -> None:
     assert PROPOSAL_FUZZY_SETS is INPUT_FUZZY_SETS
     assert list(INPUT_FUZZY_SETS.keys()) == ["LOW", "MEDIUM", "HIGH"]
     assert all(fs.shape == "TRIANGLE" for fs in INPUT_FUZZY_SETS.values())
@@ -63,17 +66,28 @@ def test_model_b_plus_fuzzy_sets_and_rules_definition() -> None:
     assert INPUT_FUZZY_SETS["MEDIUM"].points == (Decimal("0"), Decimal("50"), Decimal("100"))
     assert INPUT_FUZZY_SETS["HIGH"].points == (Decimal("50"), Decimal("100"), Decimal("100"))
 
+    assert SUGENO_OUTPUT_CONSTANTS == {
+        "VERY_LOW": Decimal("0"),
+        "LOW": Decimal("25"),
+        "MEDIUM": Decimal("50"),
+        "HIGH": Decimal("75"),
+        "VERY_HIGH": Decimal("100"),
+    }
     assert list(OUTPUT_FUZZY_SETS.keys()) == ["VERY_LOW", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
-    assert all(fs.shape == "TRIANGLE" for fs in OUTPUT_FUZZY_SETS.values())
-    assert OUTPUT_FUZZY_SETS["VERY_LOW"].points == (Decimal("0"), Decimal("0"), Decimal("25"))
-    assert OUTPUT_FUZZY_SETS["LOW"].points == (Decimal("0"), Decimal("25"), Decimal("50"))
-    assert OUTPUT_FUZZY_SETS["MEDIUM"].points == (Decimal("25"), Decimal("50"), Decimal("75"))
-    assert OUTPUT_FUZZY_SETS["HIGH"].points == (Decimal("50"), Decimal("75"), Decimal("100"))
-    assert OUTPUT_FUZZY_SETS["VERY_HIGH"].points == (Decimal("75"), Decimal("100"), Decimal("100"))
+    assert all(fs.shape == "SINGLETON" for fs in OUTPUT_FUZZY_SETS.values())
+    assert OUTPUT_FUZZY_SETS["VERY_LOW"].points == (Decimal("0"),)
+    assert OUTPUT_FUZZY_SETS["LOW"].points == (Decimal("25"),)
+    assert OUTPUT_FUZZY_SETS["MEDIUM"].points == (Decimal("50"),)
+    assert OUTPUT_FUZZY_SETS["HIGH"].points == (Decimal("75"),)
+    assert OUTPUT_FUZZY_SETS["VERY_HIGH"].points == (Decimal("100"),)
+    assert membership_degree(Decimal("50"), OUTPUT_FUZZY_SETS["MEDIUM"]) == Decimal("1")
+    assert membership_degree(Decimal("49"), OUTPUT_FUZZY_SETS["MEDIUM"]) == Decimal("0")
 
     assert len(PROPOSAL_FUZZY_RULES) == 9
     assert PROPOSAL_FUZZY_RULES[0].output == "VERY_LOW"
+    assert "z = 0" in PROPOSAL_FUZZY_RULES[0].description
     assert PROPOSAL_FUZZY_RULES[-1].output == "VERY_HIGH"
+    assert "z = 100" in PROPOSAL_FUZZY_RULES[-1].description
 
 
 def test_round_dec_half_up_precision() -> None:
@@ -81,39 +95,56 @@ def test_round_dec_half_up_precision() -> None:
     assert round_dec("35.854", 2) == Decimal("35.85")
 
 
-def test_mamdani_sampling_step_0_3_includes_z_100() -> None:
-    grid = _build_z_grid(Decimal("0.3"))
-    assert grid[0] == Decimal("0")
-    assert grid[-1] == Decimal("100")
+def test_sugeno_trace_structure_and_compat_wrapper() -> None:
+    trace = evaluate_sugeno(Decimal("75"), Decimal("80"))
+    assert trace["method"] == "SUGENO_ZERO"
+    assert trace["samplingStep"] == 0.0
+    assert trace["suitabilityScore"] == 76.39
+    assert trace["aggregatedCurve"]["z"] == [0.0, 25.0, 50.0, 75.0, 100.0]
+    assert len(trace["aggregatedCurve"]["mu"]) == 5
+    assert [s["z"] for s in trace["singletons"]] == [0.0, 25.0, 50.0, 75.0, 100.0]
+    assert len(trace["ruleActivations"]) == 9
+    assert all(
+        "consequentZ" in r and "weightedContribution" in r
+        for r in trace["ruleActivations"]
+    )
 
-    trace = evaluate_mamdani(Decimal("75"), Decimal("80"), sampling_step=Decimal("0.3"))
-    assert trace["samplingStep"] == 0.3
-    assert trace["aggregatedCurve"]["z"][-1] == 100.0
-    assert len(trace["aggregatedCurve"]["z"]) == 101
-    assert 0.0 <= trace["suitabilityScore"] <= 100.0
+    compat_trace = evaluate_mamdani(Decimal("75"), Decimal("80"), sampling_step=Decimal("0.3"))
+    assert compat_trace == trace
 
 
-def test_model_b_plus_boundary_values_and_monotonicity() -> None:
-    boundary_cases = [
-        (0, 0, 8.33),
+def test_sugeno_exact_diagonal_values_and_monotonicity() -> None:
+    diagonal_cases = [
+        (0, 0, 0.00),
+        (25, 25, 25.00),
         (50, 50, 50.00),
-        (75, 75, 65.53),
-        (80, 80, 67.30),
-        (100, 100, 91.67),
+        (75, 75, 75.00),
+        (80, 80, 77.78),
+        (90, 90, 85.71),
+        (95, 95, 91.67),
+        (100, 100, 100.00),
     ]
-    for acad, comp, expected in boundary_cases:
-        trace = evaluate_mamdani(acad, comp)
+    for acad, comp, expected in diagonal_cases:
+        trace = evaluate_sugeno(acad, comp)
         assert trace["suitabilityScore"] == expected
 
-    # Monotonicity on Tes=80 across Akad=50,60,70,75,80,90,100
-    mono_inputs = [50, 60, 70, 75, 80, 90, 100]
-    mono_scores = [evaluate_mamdani(acad, 80)["suitabilityScore"] for acad in mono_inputs]
-    assert mono_scores[0] == 64.52
-    assert mono_scores[-1] == 79.39
+    # Monotonicity on Tes=80 across Akad=50,60,70,75,80,90,95,100
+    mono_expected = [
+        (50, 65.00),
+        (60, 71.43),
+        (70, 75.00),
+        (75, 76.39),
+        (80, 77.78),
+        (90, 82.14),
+        (95, 85.42),
+        (100, 90.00),
+    ]
+    mono_scores = [evaluate_sugeno(acad, 80)["suitabilityScore"] for acad, _ in mono_expected]
+    assert mono_scores == [expected for _, expected in mono_expected]
     assert all(mono_scores[i] < mono_scores[i + 1] for i in range(len(mono_scores) - 1))
 
 
-def test_model_b_plus_ips_4_00_no_tie_and_no_rank_inversion() -> None:
+def test_sugeno_ips_4_00_no_tie_and_no_rank_inversion() -> None:
     all_a_grades = {course.code: Decimal("100.00") for course in COURSES}
     comp_scores = {
         "ES-01": Decimal("50"),
@@ -128,13 +159,29 @@ def test_model_b_plus_ips_4_00_no_tie_and_no_rank_inversion() -> None:
 
     recs = res["recommendations"]
     assert [(r["specializationCode"], r["suitabilityScore"], r["rankPosition"]) for r in recs] == [
-        ("SC-02", 91.67, 1),
-        ("JDF-03", 76.88, 2),
+        ("SC-02", 100.00, 1),
+        ("JDF-03", 85.00, 2),
         ("ES-01", 75.00, 3),
     ]
 
 
-def test_model_b_plus_failing_all_5_core_es_courses() -> None:
+def test_sugeno_case_70_40_75_50_80_45_ranking() -> None:
+    res = compute_recommendations_from_track_scores(
+        {"ES-01": Decimal("70"), "SC-02": Decimal("75"), "JDF-03": Decimal("80")},
+        {"ES-01": Decimal("40"), "SC-02": Decimal("50"), "JDF-03": Decimal("45")},
+        "SC-02",
+    )
+    recs = res["recommendations"]
+    assert [(r["specializationCode"], r["suitabilityScore"], r["rankPosition"]) for r in recs] == [
+        ("SC-02", 62.50, 1),
+        ("JDF-03", 60.42, 2),
+        ("ES-01", 53.57, 3),
+    ]
+    assert res["topCodes"] == ["SC-02"]
+    assert res["preferenceStatus"] == "SANGAT_SESUAI"
+
+
+def test_sugeno_failing_all_5_core_es_courses() -> None:
     es_core_codes = {"21B01C108", "21B10C101", "21B01C201", "21B01C302", "21B01C405"}
     grades = {
         course.code: (Decimal("25.00") if course.code in es_core_codes else Decimal("100.00"))
@@ -145,7 +192,7 @@ def test_model_b_plus_failing_all_5_core_es_courses() -> None:
     es_rec = next(r for r in res["recommendations"] if r["specializationCode"] == "ES-01")
 
     assert es_rec["academicScore"] == 25.00
-    assert es_rec["suitabilityScore"] == 51.59
+    assert es_rec["suitabilityScore"] == 51.39
     assert es_rec["rankPosition"] == 3
     assert res["preferenceStatus"] == "EVALUASI_MINAT"
 

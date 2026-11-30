@@ -24,31 +24,23 @@ const UNM_ANCHORS: ReadonlyArray<[number, string]> = [
   [100, "A"],
 ];
 
-const OUTPUT_SETS: ReadonlyArray<{
-  key: OutputFuzzyLabel;
+const SINGLETON_DEFS: ReadonlyArray<{
+  code: OutputFuzzyLabel;
   short: string;
-  color: string;
-  pts: Array<[number, number]>;
-  labelX: number;
-  anchor: "start" | "middle" | "end";
+  labelId: string;
+  z: number;
+  badgeClass: string;
 }> = [
-  { key: "VERY_LOW", short: "SR", color: "#C2410C", pts: [[0, 1], [25, 0]], labelX: 2, anchor: "start" },
-  { key: "LOW", short: "R", color: "#D97706", pts: [[0, 0], [25, 1], [50, 0]], labelX: 25, anchor: "middle" },
-  { key: "MEDIUM", short: "S", color: "#6A7FC0", pts: [[25, 0], [50, 1], [75, 0]], labelX: 50, anchor: "middle" },
-  { key: "HIGH", short: "T", color: "#1D4ED8", pts: [[50, 0], [75, 1], [100, 0]], labelX: 75, anchor: "middle" },
-  { key: "VERY_HIGH", short: "ST", color: "#047857", pts: [[75, 0], [100, 1]], labelX: 98, anchor: "end" },
+  { code: "VERY_LOW", short: "SR", labelId: "Sangat Rendah", z: 0, badgeClass: "badge badge-danger" },
+  { code: "LOW", short: "R", labelId: "Rendah", z: 25, badgeClass: "badge" },
+  { code: "MEDIUM", short: "S", labelId: "Sedang", z: 50, badgeClass: "badge" },
+  { code: "HIGH", short: "T", labelId: "Tinggi", z: 75, badgeClass: "badge badge-success" },
+  { code: "VERY_HIGH", short: "ST", labelId: "Sangat Tinggi", z: 100, badgeClass: "badge badge-gold" },
 ];
 
-const OUTPUT_BADGE_META: Record<
-  OutputFuzzyLabel,
-  { short: string; label: string; className: string }
-> = {
-  VERY_LOW: { short: "SR", label: "Sangat Rendah", className: "badge badge-danger" },
-  LOW: { short: "R", label: "Rendah", className: "badge" },
-  MEDIUM: { short: "S", label: "Sedang", className: "badge" },
-  HIGH: { short: "T", label: "Tinggi", className: "badge badge-success" },
-  VERY_HIGH: { short: "ST", label: "Sangat Tinggi", className: "badge badge-gold" },
-};
+const SINGLETON_BY_CODE = Object.fromEntries(
+  SINGLETON_DEFS.map((item) => [item.code, item])
+) as Record<OutputFuzzyLabel, (typeof SINGLETON_DEFS)[number]>;
 
 const xPos = (v: number) => PAD_L + (v / 100) * PW;
 const yPos = (mu: number) => PAD_T + (1 - mu) * PH;
@@ -67,23 +59,69 @@ function fmtId(value: number, dec: number = 2): string {
 }
 
 export function FuzzyVisualizer({ title, trace }: Props) {
-  const curveZ = trace.aggregatedCurve?.z ?? [];
-  const curveMu = trace.aggregatedCurve?.mu ?? [];
-  const hasCurve = curveZ.length > 0;
-  const aggPath = hasCurve
-    ? curveZ
+  const providedByCode = new Map(
+    (trace.singletons ?? []).map((item) => [item.code, item])
+  );
+  const groupedFromRules = new Map<
+    OutputFuzzyLabel,
+    { sum: number; max: number; activeRuleCount: number; ruleCodes: string[] }
+  >();
+
+  for (const r of trace.ruleActivations) {
+    const prev = groupedFromRules.get(r.outputSet) ?? {
+      sum: 0,
+      max: 0,
+      activeRuleCount: 0,
+      ruleCodes: [],
+    };
+    const isActive = r.alpha > 0;
+    groupedFromRules.set(r.outputSet, {
+      sum: prev.sum + r.alpha,
+      max: Math.max(prev.max, r.alpha),
+      activeRuleCount: prev.activeRuleCount + (isActive ? 1 : 0),
+      ruleCodes: isActive ? [...prev.ruleCodes, r.ruleCode] : prev.ruleCodes,
+    });
+  }
+
+  const singletons = SINGLETON_DEFS.map((def) => {
+    const provided = providedByCode.get(def.code);
+    const grouped = groupedFromRules.get(def.code);
+    return {
+      ...def,
+      z: provided?.z ?? def.z,
+      alphaSum: provided ? provided.alphaSum : (grouped?.sum ?? 0),
+      alphaMax: provided ? provided.alphaMax : (grouped?.max ?? 0),
+      activeRuleCount: grouped?.activeRuleCount ?? 0,
+      ruleCodes: grouped?.ruleCodes ?? [],
+    };
+  });
+
+  const maxAlpha = Math.max(0, ...singletons.map((s) => s.alphaSum));
+  const yMax = maxAlpha > 1 ? Math.ceil(maxAlpha * 2) / 2 : 1;
+  const yStem = (val: number) => PAD_T + (1 - Math.min(val, yMax) / yMax) * PH;
+
+  const isLegacyCurve =
+    !trace.singletons &&
+    trace.method !== "SUGENO_ZERO" &&
+    (trace.aggregatedCurve?.z?.length ?? 0) > 5;
+
+  const legacyPath = isLegacyCurve
+    ? trace.aggregatedCurve.z
         .map((z, idx) => {
           const cmd = idx === 0 ? "M" : "L";
-          return `${cmd}${xPos(z).toFixed(1)},${yPos(curveMu[idx] ?? 0).toFixed(1)}`;
+          return `${cmd}${xPos(z).toFixed(1)},${yStem(trace.aggregatedCurve.mu[idx] ?? 0).toFixed(1)}`;
         })
         .join(" ")
     : "";
 
-  const firstZ = curveZ[0] ?? 0;
-  const lastZ = curveZ[curveZ.length - 1] ?? 100;
-  const aggFill = hasCurve
-    ? `${aggPath} L${xPos(lastZ).toFixed(1)},${yPos(0).toFixed(1)} L${xPos(firstZ).toFixed(1)},${yPos(0).toFixed(1)} Z`
+  const legacyFill = isLegacyCurve
+    ? `${legacyPath} L${xPos(100).toFixed(1)},${yStem(0).toFixed(1)} L${xPos(0).toFixed(1)},${yStem(0).toFixed(1)} Z`
     : "";
+
+  const zStarClamped = clampPercent(trace.suitabilityScore);
+  const zStarX = xPos(zStarClamped);
+  const zBadgeW = 84;
+  const zBadgeCx = Math.max(PAD_L + zBadgeW / 2, Math.min(W - PAD_R - zBadgeW / 2, zStarX));
 
   const acadClamped = clampPercent(trace.academicInput);
   const compClamped = clampPercent(trace.competencyInput);
@@ -115,14 +153,6 @@ export function FuzzyVisualizer({ title, trace }: Props) {
     trace.memberships.competency.MEDIUM,
     trace.memberships.competency.HIGH,
   ].filter((mu) => mu > 0.001);
-
-  const activeOutputSets = new Set(
-    trace.ruleActivations.filter((r) => r.alpha > 0).map((r) => r.outputSet)
-  );
-  const zStarClamped = clampPercent(trace.suitabilityScore);
-  const zStarX = xPos(zStarClamped);
-  const zBadgeW = 84;
-  const zBadgeCx = Math.max(PAD_L + zBadgeW / 2, Math.min(W - PAD_R - zBadgeW / 2, zStarX));
 
   return (
     <div key={title} className="fuzzy-stage" style={{ display: "grid", gap: 16 }}>
@@ -281,95 +311,71 @@ export function FuzzyVisualizer({ title, trace }: Props) {
           </div>
         </div>
 
-        {/* Aggregated Output Curve & Centroid Z* (5 Output Sets Simetris) */}
+        {/* Sugeno Orde-0 Singleton Output & Weighted Average Z* */}
         <div className="card" style={{ padding: 14, background: "#FAF9F6" }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--navy)", marginBottom: 6 }}>
-            Kurva Agregasi MAX &amp; Titik Centroid (Z* = {fmtId(trace.suitabilityScore)}%)
+            Konstanta Singleton Output &amp; Weighted Average (Z* = {fmtId(trace.suitabilityScore)}%)
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
-            {[0, 0.5, 1].map((g) => (
+            {[0, yMax / 2, yMax].map((g) => (
               <g key={g}>
                 <line
                   x1={PAD_L}
-                  y1={yPos(g)}
+                  y1={yStem(g)}
                   x2={W - PAD_R}
-                  y2={yPos(g)}
+                  y2={yStem(g)}
                   stroke="#E2E0D8"
                   strokeDasharray="3 3"
                 />
-                <text x={PAD_L - 6} y={yPos(g) + 3.5} textAnchor="end" fontSize="10" fill="#4C5670">
+                <text x={PAD_L - 6} y={yStem(g) + 3.5} textAnchor="end" fontSize="10" fill="#4C5670">
                   {fmtId(g, 1)}
                 </text>
               </g>
             ))}
-            {[25, 50, 75, 100].map((v) => (
-              <line
-                key={v}
-                x1={xPos(v)}
-                y1={PAD_T}
-                x2={xPos(v)}
-                y2={yPos(0)}
-                stroke="#EDEBE4"
-                strokeDasharray="2 3"
-              />
-            ))}
+
             {/* Solid Axes */}
-            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={yPos(0)} stroke="#C5CADB" strokeWidth="1.1" />
-            <line x1={PAD_L} y1={yPos(0)} x2={W - PAD_R} y2={yPos(0)} stroke="#C5CADB" strokeWidth="1.1" />
+            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={yStem(0)} stroke="#C5CADB" strokeWidth="1.1" />
+            <line x1={PAD_L} y1={yStem(0)} x2={W - PAD_R} y2={yStem(0)} stroke="#C5CADB" strokeWidth="1.1" />
 
-            {UNM_ANCHORS.map(([t]) => (
-              <text key={t} x={xPos(t)} y={H - 10} textAnchor="middle" fontSize="9.5" fill="#4C5670">
-                {t}
-              </text>
+            {/* Baseline vertical guides at 0, 25, 50, 75, 100 */}
+            {singletons.map((s) => (
+              <g key={s.code}>
+                <line
+                  x1={xPos(s.z)}
+                  y1={PAD_T}
+                  x2={xPos(s.z)}
+                  y2={yStem(0)}
+                  stroke="#D8DDF0"
+                  strokeWidth="1.2"
+                  strokeDasharray="3 3"
+                />
+                <text x={xPos(s.z)} y={H - 10} textAnchor="middle" fontSize="9.5" fill="#4C5670">
+                  {s.z} ({s.short})
+                </text>
+              </g>
             ))}
 
-            {/* 5 Himpunan Output Simetris di Latar Belakang */}
-            {OUTPUT_SETS.map((setDef) => {
-              const isActive = activeOutputSets.has(setDef.key);
-              return (
-                <g key={setDef.key}>
-                  <polyline
-                    fill="none"
-                    stroke={setDef.color}
-                    strokeWidth={isActive ? "1.35" : "1.05"}
-                    strokeDasharray="3 3"
-                    opacity={isActive ? "0.8" : "0.4"}
-                    points={pointsAttr(setDef.pts)}
-                  />
-                  <text
-                    x={xPos(setDef.labelX)}
-                    y={12}
-                    textAnchor={setDef.anchor}
-                    fontSize="9.5"
-                    fontWeight={isActive ? "800" : "600"}
-                    fill={isActive ? setDef.color : "#7B86A3"}
-                  >
-                    {setDef.short}
-                  </text>
-                </g>
-              );
-            })}
-
-            {hasCurve && (
+            {/* Fallback curve only if viewing pre-existing historical non-Sugeno trace */}
+            {isLegacyCurve && (
               <>
-                <path d={aggFill} fill="rgba(106, 127, 192, 0.34)" />
-                <path d={aggPath} fill="none" stroke="#011E60" strokeWidth="2.2" />
+                <path d={legacyFill} fill="rgba(106, 127, 192, 0.14)" />
+                <path d={legacyPath} fill="none" stroke="#9AA5C2" strokeWidth="1.4" strokeDasharray="3 3" />
               </>
             )}
 
-            {/* Bold Gold Centroid Line, Dot & Adaptive Pill */}
+            {/* Bold Gold Weighted Average Z* Line, Dot & Adaptive Pill */}
             <line
               x1={zStarX}
               y1={30}
               x2={zStarX}
-              y2={yPos(0)}
+              y2={yStem(0)}
               stroke="#D99B00"
               strokeWidth="2.4"
             />
             <circle
               className="centroid-dot"
               cx={zStarX}
-              cy={yPos(0)}
+              cy={yStem(0)}
               r="4.2"
               fill="#F7B700"
               stroke="#011E60"
@@ -393,12 +399,102 @@ export function FuzzyVisualizer({ title, trace }: Props) {
             >
               Z* = {fmtId(trace.suitabilityScore)}%
             </text>
+
+            {/* Singleton Stems & Caps */}
+            {singletons.map((s) => {
+              const cx = xPos(s.z);
+              const cy = yStem(s.alphaSum);
+              if (s.alphaSum <= 0) {
+                return (
+                  <circle
+                    key={s.code}
+                    cx={cx}
+                    cy={yStem(0)}
+                    r="2.5"
+                    fill="#C7CEE2"
+                  />
+                );
+              }
+              const prefix = s.activeRuleCount > 1 ? "Σα=" : "α=";
+              const labelText = `${prefix}${fmtId(s.alphaSum)}`;
+              const ruleHint =
+                s.ruleCodes.length > 0
+                  ? `${s.labelId} (z=${s.z}): ${labelText} dari ${s.ruleCodes.join(" + ")}`
+                  : `${s.labelId} (z=${s.z}): ${labelText}`;
+
+              const nearGoldLine = Math.abs(s.z - zStarClamped) < 7;
+              const nearTopBadge = cy <= PAD_T + 14;
+              const useSideOffset = nearGoldLine || nearTopBadge;
+
+              let lblX = cx;
+              let lblY = cy - 9;
+              let lblAnchor: "start" | "middle" | "end" = "middle";
+
+              if (useSideOffset) {
+                lblY = Math.max(PAD_T + 10, cy + 3);
+                if (s.z === 0) {
+                  lblX = cx + 9;
+                  lblAnchor = "start";
+                } else if (s.z === 100) {
+                  lblX = cx - 9;
+                  lblAnchor = "end";
+                } else if (zStarClamped >= s.z) {
+                  lblX = cx - 9;
+                  lblAnchor = "end";
+                } else {
+                  lblX = cx + 9;
+                  lblAnchor = "start";
+                }
+              } else if (s.z === 0) {
+                lblX = cx + 4;
+                lblAnchor = "start";
+              } else if (s.z === 100) {
+                lblX = cx - 4;
+                lblAnchor = "end";
+              }
+
+              return (
+                <g key={s.code}>
+                  <title>{ruleHint}</title>
+                  <line
+                    x1={cx}
+                    y1={yStem(0)}
+                    x2={cx}
+                    y2={cy}
+                    stroke="#011E60"
+                    strokeWidth="3.6"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r="5"
+                    fill="#011E60"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.5"
+                  />
+                  <text
+                    x={lblX}
+                    y={lblY}
+                    textAnchor={lblAnchor}
+                    fontSize="9.5"
+                    fontWeight="700"
+                    fill="#011E60"
+                    paintOrder="stroke"
+                    stroke="#FAF9F6"
+                    strokeWidth="3.5"
+                  >
+                    {labelText}
+                  </text>
+                </g>
+              );
+            })}
           </svg>
           <div className="mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
-            SR [0,0,25] · R [0,25,50] · S [25,50,75] · T [50,75,100] · ST [75,100,100]
+            SR (z=0) · R (z=25) · S (z=50) · T (z=75) · ST (z=100)
           </div>
           <div className="mono" style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4 }}>
-            Z* = Σ(z·μ(z)) / Σμ(z) = {fmtId(trace.centroidNumerator)} / {fmtId(trace.centroidDenominator)} ={" "}
+            Z* = Σ(αᵢ · zᵢ) / Σ(αᵢ) = {fmtId(trace.centroidNumerator)} / {fmtId(trace.centroidDenominator)} ={" "}
             <strong style={{ color: "var(--navy)" }}>{fmtId(trace.suitabilityScore)}%</strong>
           </div>
         </div>
@@ -409,7 +505,7 @@ export function FuzzyVisualizer({ title, trace }: Props) {
         className="table-wrap table-responsive-wrap"
         tabIndex={0}
         role="region"
-        aria-label="Tabel evaluasi 9 aturan Fuzzy Mamdani"
+        aria-label="Tabel evaluasi 9 aturan Fuzzy Sugeno Orde-0"
       >
         <table className="data-table table-fuzzy-rules">
           <thead>
@@ -425,11 +521,13 @@ export function FuzzyVisualizer({ title, trace }: Props) {
           <tbody>
             {trace.ruleActivations.map((r) => {
               const active = r.alpha > 0;
-              const outMeta = OUTPUT_BADGE_META[r.outputSet] ?? {
-                short: r.outputSet,
-                label: r.outputSet,
-                className: "badge",
-              };
+              const def = SINGLETON_BY_CODE[r.outputSet];
+              const zVal = r.consequentZ ?? def?.z ?? 0;
+              const contrib = r.weightedContribution ?? r.alpha * zVal;
+              const badgeClass = def?.badgeClass ?? "badge";
+              const shortLabel = def?.short ?? r.outputSet;
+              const fullLabel = def?.labelId ?? r.outputSet;
+
               return (
                 <tr key={r.ruleCode} style={active ? { background: "#FEF7DC" } : undefined}>
                   <td className="mono"><strong>{r.ruleCode}</strong></td>
@@ -444,14 +542,21 @@ export function FuzzyVisualizer({ title, trace }: Props) {
                       }}
                     >
                       <span>{r.description}</span>
-                      <span className={outMeta.className} title={`${r.outputSet} (${outMeta.label})`}>
-                        {outMeta.short} ({outMeta.label})
+                      <span className={badgeClass} title={`${r.outputSet} (${fullLabel}, z = ${zVal})`}>
+                        {shortLabel} (z={zVal})
                       </span>
                     </div>
                   </td>
                   <td className="mono">{fmtId(r.academicDegree)}</td>
                   <td className="mono">{fmtId(r.competencyDegree)}</td>
-                  <td className="mono"><strong>{fmtId(r.alpha)}</strong></td>
+                  <td className="mono">
+                    <div>
+                      <strong>{fmtId(r.alpha)}</strong>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        αᵢ·zᵢ = {fmtId(contrib)}
+                      </div>
+                    </div>
+                  </td>
                   <td>
                     <span className={active ? "badge badge-gold" : "badge"}>
                       {active ? "Aktif" : "0"}

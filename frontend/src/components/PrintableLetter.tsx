@@ -110,7 +110,7 @@ export function PrintableLetter({ data }: Props) {
       </table>
 
       <p style={{ margin: "0 0 10px", fontSize: 11.5 }}>
-        Hasil perhitungan kesesuaian menggunakan metode Fuzzy Logic Mamdani berdasarkan capaian mata kuliah Semester 1–4 dan tes kompetensi disajikan pada tabel berikut:
+        Hasil perhitungan kesesuaian menggunakan metode Fuzzy Sugeno Orde-0 berdasarkan capaian mata kuliah Semester 1–4 dan tes kompetensi disajikan pada tabel berikut:
       </p>
 
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, marginBottom: 14 }}>

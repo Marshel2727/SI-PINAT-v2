@@ -170,7 +170,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
     {
       num: "4",
       title: "Hasil & Surat PA",
-      subtitle: "Fuzzy Mamdani",
+      subtitle: "Fuzzy Sugeno Orde-0",
       done: step4Done,
       active: step1Done && step2Done && step3Done && !step4Done,
       locked: false,
@@ -370,7 +370,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
                     Pilih Peminatan Awal Anda
                   </h2>
                   <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                    Pilihan ini dicatat sebagai pembanding terhadap hasil Fuzzy Logic Mamdani dan tidak mengubah bobot penilaian.
+                    Pilihan ini dicatat sebagai pembanding terhadap hasil Fuzzy Sugeno Orde-0 dan tidak mengubah bobot penilaian.
                   </p>
                 </div>
                 {savingPref && <span className="badge">Menyimpan…</span>}
@@ -442,7 +442,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
             <section className="card" data-tour="tour-step-result" style={{ background: "var(--surface-alt)" }}>
               <span className="eyebrow">TAHAP 4: HASIL &amp; SURAT REKOMENDASI PA</span>
               <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                Setelah tes selesai, halaman hasil rekomendasi Fuzzy Mamdani beserta tombol cetak Surat Rekomendasi PA (.PDF) dan fitur Edit Nilai akan tampil di sini.
+                Setelah tes selesai, halaman hasil rekomendasi Fuzzy Sugeno Orde-0 beserta tombol cetak Surat Rekomendasi PA (.PDF) dan fitur Edit Nilai akan tampil di sini.
               </p>
             </section>
           </div>

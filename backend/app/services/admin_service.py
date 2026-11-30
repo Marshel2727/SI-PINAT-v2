@@ -42,6 +42,7 @@ from app.domain.fuzzy import (
     INPUT_FUZZY_SETS,
     OUTPUT_FUZZY_SETS,
     PROPOSAL_FUZZY_RULES,
+    SUGENO_OUTPUT_CONSTANTS,
     compute_recommendations_from_track_scores,
     round_dec,
 )
@@ -930,6 +931,7 @@ def get_reference_data(db: Session) -> dict[str, Any]:
                 "academic": r.academic,
                 "competency": r.competency,
                 "output": r.output,
+                "consequentZ": float(SUGENO_OUTPUT_CONSTANTS[r.output]),
                 "description": r.description,
             }
             for r in PROPOSAL_FUZZY_RULES

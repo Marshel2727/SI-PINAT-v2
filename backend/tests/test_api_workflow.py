@@ -136,7 +136,7 @@ def test_timer_guards_and_full_workflow_lock_reset_recalc(client, db_session: Se
         )
         assert ans_res.status_code == 200
 
-    # Complete test -> locks test and computes 3 Mamdani recommendations
+    # Complete test -> locks test and computes 3 Sugeno Orde-0 recommendations
     complete_res = client.post("/api/test/complete", json={"timeout": False})
     assert complete_res.status_code == 200
     assert complete_res.json()["data"]["completed"] is True

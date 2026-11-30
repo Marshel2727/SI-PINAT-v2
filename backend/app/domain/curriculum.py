@@ -129,7 +129,7 @@ def _w(es: str, sc: str, jdf: str) -> dict[str, Decimal]:
 
 # Katalog 32 Mata Kuliah Teknik Komputer UNM Semester 1-4 (90 SKS)
 # Kode & SKS mengikuti Buku Panduan ACO JTIK UNM Vol. 8,
-# Bobot relevansi mengikuti Model B+ Opsi 1 (eksklusif 5 MK ES / 8 MK SC / 5 MK JDF,
+# Bobot relevansi mengikuti Fuzzy Sugeno Orde-0 Opsi 1 (eksklusif 5 MK ES / 8 MK SC / 5 MK JDF,
 # dan 14 MK umum/fondasi berbobot 0.0).
 COURSES: tuple[CourseMaster, ...] = (
     # Semester 1 (22 SKS)

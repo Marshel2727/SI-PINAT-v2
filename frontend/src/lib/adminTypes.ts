@@ -245,6 +245,7 @@ export interface AdminReferenceFuzzyRule {
   academic: string;
   competency: string;
   output: string;
+  consequentZ?: number;
   description: string;
 }
 

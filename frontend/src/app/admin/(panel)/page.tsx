@@ -205,8 +205,8 @@ export default function AdminDashboardPage() {
             <summary>Keterangan Status Preferensi</summary>
             <div>
               <strong>Sangat Sesuai</strong> berarti pilihan awal mahasiswa sama dengan peringkat #1
-              Mamdani; <strong>Evaluasi Minat</strong> menandakan ada jalur lain dengan skor lebih
-              tinggi untuk didiskusikan bersama PA.
+              Fuzzy Sugeno Orde-0; <strong>Evaluasi Minat</strong> menandakan ada jalur lain dengan
+              skor lebih tinggi untuk didiskusikan bersama PA.
             </div>
           </details>
         </section>

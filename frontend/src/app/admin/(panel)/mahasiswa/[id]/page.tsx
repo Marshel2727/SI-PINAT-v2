@@ -30,7 +30,7 @@ export default function AdminStudentDetailPage({
   const [data, setData] = useState<AdminStudentAssessmentPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"profil" | "nilai" | "tes" | "mamdani">("profil");
+  const [tab, setTab] = useState<"profil" | "nilai" | "tes" | "sugeno">("profil");
   const [gradeQuery, setGradeQuery] = useState("");
   const [selectedTraceCode, setSelectedTraceCode] = useState<SpecializationCode>("ES-01");
 
@@ -167,12 +167,12 @@ export default function AdminStudentDetailPage({
         <button
           type="button"
           role="tab"
-          aria-selected={tab === "mamdani"}
-          className={`tab-btn ${tab === "mamdani" ? "active" : ""}`}
-          onClick={() => setTab("mamdani")}
+          aria-selected={tab === "sugeno"}
+          className={`tab-btn ${tab === "sugeno" ? "active" : ""}`}
+          onClick={() => setTab("sugeno")}
         >
           <Award size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
-          Hasil Mamdani
+          Hasil Sugeno
         </button>
       </div>
 
@@ -424,12 +424,12 @@ export default function AdminStudentDetailPage({
         </div>
       )}
 
-      {tab === "mamdani" && (
+      {tab === "sugeno" && (
         <div style={{ display: "grid", gap: 14 }}>
           {recommendations.length === 0 ? (
             <div className="admin-card">
               <span style={{ color: "var(--text-muted)" }}>
-                Hasil Mamdani belum tersedia (asesmen belum selesai).
+                Hasil Fuzzy Sugeno belum tersedia (asesmen belum selesai).
               </span>
             </div>
           ) : (
@@ -482,7 +482,7 @@ export default function AdminStudentDetailPage({
                 <section className="admin-card" style={{ display: "grid", gap: 12 }}>
                   <div className="admin-toolbar">
                     <h2 className="admin-card-title" style={{ margin: 0 }}>
-                      Trace Fuzzy Mamdani
+                      Trace Fuzzy Sugeno Orde-0
                     </h2>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {recommendations.map((rec) => (

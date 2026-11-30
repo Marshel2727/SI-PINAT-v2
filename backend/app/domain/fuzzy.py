@@ -20,11 +20,11 @@ OutputFuzzyLabel = Literal["VERY_LOW", "LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
 class FuzzySetDefinition:
     code: InputFuzzyLabel | OutputFuzzyLabel
     label_id: str
-    shape: Literal["TRAPEZOID", "TRIANGLE"]
+    shape: Literal["TRAPEZOID", "TRIANGLE", "SINGLETON"]
     points: tuple[Decimal, ...]
 
 
-# Model B+ Input Fuzzy Sets — Segitiga UNM / Partisi Ruspini (0-50-100)
+# Input Fuzzy Sets — Segitiga UNM / Partisi Ruspini (0-50-100)
 INPUT_FUZZY_SETS: dict[InputFuzzyLabel, FuzzySetDefinition] = {
     "LOW": FuzzySetDefinition(
         code="LOW",
@@ -49,37 +49,54 @@ INPUT_FUZZY_SETS: dict[InputFuzzyLabel, FuzzySetDefinition] = {
 # Alias dipertahankan untuk kompatibilitas impor lama
 PROPOSAL_FUZZY_SETS = INPUT_FUZZY_SETS
 
-# Model B+ Output Fuzzy Sets — 5 Tingkatan Simetris (0-25-50-75-100)
+# Sugeno Orde-0 Output Constants — 5 Konstanta Singleton (0, 25, 50, 75, 100)
+SUGENO_OUTPUT_CONSTANTS: dict[OutputFuzzyLabel, Decimal] = {
+    "VERY_LOW": Decimal("0"),
+    "LOW": Decimal("25"),
+    "MEDIUM": Decimal("50"),
+    "HIGH": Decimal("75"),
+    "VERY_HIGH": Decimal("100"),
+}
+
+_OUTPUT_ORDER: tuple[OutputFuzzyLabel, ...] = (
+    "VERY_LOW",
+    "LOW",
+    "MEDIUM",
+    "HIGH",
+    "VERY_HIGH",
+)
+
+# Sugeno Orde-0 Output Fuzzy Sets (5 Singleton Constants)
 OUTPUT_FUZZY_SETS: dict[OutputFuzzyLabel, FuzzySetDefinition] = {
     "VERY_LOW": FuzzySetDefinition(
         code="VERY_LOW",
         label_id="Sangat Rendah",
-        shape="TRIANGLE",
-        points=(Decimal("0"), Decimal("0"), Decimal("25")),
+        shape="SINGLETON",
+        points=(SUGENO_OUTPUT_CONSTANTS["VERY_LOW"],),
     ),
     "LOW": FuzzySetDefinition(
         code="LOW",
         label_id="Rendah",
-        shape="TRIANGLE",
-        points=(Decimal("0"), Decimal("25"), Decimal("50")),
+        shape="SINGLETON",
+        points=(SUGENO_OUTPUT_CONSTANTS["LOW"],),
     ),
     "MEDIUM": FuzzySetDefinition(
         code="MEDIUM",
         label_id="Sedang",
-        shape="TRIANGLE",
-        points=(Decimal("25"), Decimal("50"), Decimal("75")),
+        shape="SINGLETON",
+        points=(SUGENO_OUTPUT_CONSTANTS["MEDIUM"],),
     ),
     "HIGH": FuzzySetDefinition(
         code="HIGH",
         label_id="Tinggi",
-        shape="TRIANGLE",
-        points=(Decimal("50"), Decimal("75"), Decimal("100")),
+        shape="SINGLETON",
+        points=(SUGENO_OUTPUT_CONSTANTS["HIGH"],),
     ),
     "VERY_HIGH": FuzzySetDefinition(
         code="VERY_HIGH",
         label_id="Sangat Tinggi",
-        shape="TRIANGLE",
-        points=(Decimal("75"), Decimal("100"), Decimal("100")),
+        shape="SINGLETON",
+        points=(SUGENO_OUTPUT_CONSTANTS["VERY_HIGH"],),
     ),
 }
 
@@ -94,20 +111,19 @@ class FuzzyRule:
 
 
 PROPOSAL_FUZZY_RULES: tuple[FuzzyRule, ...] = (
-    FuzzyRule("R1", "LOW", "LOW", "VERY_LOW", "Akademik Rendah AND Tes Rendah -> Kesesuaian Sangat Rendah"),
-    FuzzyRule("R2", "LOW", "MEDIUM", "LOW", "Akademik Rendah AND Tes Sedang -> Kesesuaian Rendah"),
-    FuzzyRule("R3", "LOW", "HIGH", "MEDIUM", "Akademik Rendah AND Tes Tinggi -> Kesesuaian Sedang"),
-    FuzzyRule("R4", "MEDIUM", "LOW", "LOW", "Akademik Sedang AND Tes Rendah -> Kesesuaian Rendah"),
-    FuzzyRule("R5", "MEDIUM", "MEDIUM", "MEDIUM", "Akademik Sedang AND Tes Sedang -> Kesesuaian Sedang"),
-    FuzzyRule("R6", "MEDIUM", "HIGH", "HIGH", "Akademik Sedang AND Tes Tinggi -> Kesesuaian Tinggi"),
-    FuzzyRule("R7", "HIGH", "LOW", "MEDIUM", "Akademik Tinggi AND Tes Rendah -> Kesesuaian Sedang"),
-    FuzzyRule("R8", "HIGH", "MEDIUM", "HIGH", "Akademik Tinggi AND Tes Sedang -> Kesesuaian Tinggi"),
-    FuzzyRule("R9", "HIGH", "HIGH", "VERY_HIGH", "Akademik Tinggi AND Tes Tinggi -> Kesesuaian Sangat Tinggi"),
+    FuzzyRule("R1", "LOW", "LOW", "VERY_LOW", "Akademik Rendah AND Tes Rendah -> Kesesuaian Sangat Rendah (z = 0)"),
+    FuzzyRule("R2", "LOW", "MEDIUM", "LOW", "Akademik Rendah AND Tes Sedang -> Kesesuaian Rendah (z = 25)"),
+    FuzzyRule("R3", "LOW", "HIGH", "MEDIUM", "Akademik Rendah AND Tes Tinggi -> Kesesuaian Sedang (z = 50)"),
+    FuzzyRule("R4", "MEDIUM", "LOW", "LOW", "Akademik Sedang AND Tes Rendah -> Kesesuaian Rendah (z = 25)"),
+    FuzzyRule("R5", "MEDIUM", "MEDIUM", "MEDIUM", "Akademik Sedang AND Tes Sedang -> Kesesuaian Sedang (z = 50)"),
+    FuzzyRule("R6", "MEDIUM", "HIGH", "HIGH", "Akademik Sedang AND Tes Tinggi -> Kesesuaian Tinggi (z = 75)"),
+    FuzzyRule("R7", "HIGH", "LOW", "MEDIUM", "Akademik Tinggi AND Tes Rendah -> Kesesuaian Sedang (z = 50)"),
+    FuzzyRule("R8", "HIGH", "MEDIUM", "HIGH", "Akademik Tinggi AND Tes Sedang -> Kesesuaian Tinggi (z = 75)"),
+    FuzzyRule("R9", "HIGH", "HIGH", "VERY_HIGH", "Akademik Tinggi AND Tes Tinggi -> Kesesuaian Sangat Tinggi (z = 100)"),
 )
 
 _ZERO = Decimal("0")
 _ONE = Decimal("1")
-_TWO = Decimal("2")
 _HUNDRED = Decimal("100")
 
 
@@ -138,6 +154,9 @@ def round_dec(val: Decimal | int | float | str, places: int = 2) -> Decimal:
 def membership_degree(x: Decimal | int | float | str, definition: FuzzySetDefinition) -> Decimal:
     """Compute crisp membership degree in [0, 1] using exact Decimal arithmetic."""
     xd = _to_decimal(x)
+    if definition.shape == "SINGLETON":
+        (z_const,) = definition.points
+        return _ONE if xd == z_const else _ZERO
     if definition.shape == "TRIANGLE":
         a, b, c = definition.points
         d = c
@@ -169,30 +188,12 @@ def membership_degree(x: Decimal | int | float | str, definition: FuzzySetDefini
     return max(_ZERO, min(_ONE, (d - xd) / (d - c)))
 
 
-def _build_z_grid(step: Decimal) -> list[Decimal]:
-    if step < Decimal("0.01") or step > _ONE:
-        raise ValueError("Sampling step fuzzy harus berada dalam rentang 0.01 hingga 1.0.")
-    values: list[Decimal] = []
-    i = 0
-    while True:
-        z = i * step
-        if z >= _HUNDRED:
-            break
-        values.append(z)
-        i += 1
-    if not values or values[-1] < _HUNDRED:
-        values.append(_HUNDRED)
-    return values
-
-
-def _evaluate_mamdani_core(
+def _evaluate_sugeno_core(
     academic: Decimal | int | float | str,
     competency: Decimal | int | float | str,
-    sampling_step: Decimal | int | float | str = Decimal("0.1"),
 ) -> tuple[dict[str, Any], Decimal, Decimal, Decimal]:
     acad_raw = _to_decimal(academic)
     comp_raw = _to_decimal(competency)
-    step_dec = _to_decimal(sampling_step)
 
     if acad_raw < _ZERO or acad_raw > _HUNDRED or comp_raw < _ZERO or comp_raw > _HUNDRED:
         raise ValueError("Skor masukan fuzzy harus berada dalam rentang 0 hingga 100.")
@@ -213,18 +214,26 @@ def _evaluate_mamdani_core(
     acad_degrees = {k: float(round_dec(v, 4)) for k, v in acad_raw_degrees.items()}
     comp_degrees = {k: float(round_dec(v, 4)) for k, v in comp_raw_degrees.items()}
 
-    # Use unrounded alpha values for output aggregation; round only for trace output
-    max_alpha_by_output: dict[OutputFuzzyLabel, Decimal] = {
-        label: _ZERO for label in OUTPUT_FUZZY_SETS
-    }
+    # Use unrounded alpha values for Weighted Average aggregation; round only for trace output
+    alpha_sum: dict[OutputFuzzyLabel, Decimal] = {label: _ZERO for label in _OUTPUT_ORDER}
+    alpha_max: dict[OutputFuzzyLabel, Decimal] = {label: _ZERO for label in _OUTPUT_ORDER}
     rule_activations: list[dict[str, Any]] = []
+    numerator = _ZERO
+    denominator = _ZERO
 
     for rule in PROPOSAL_FUZZY_RULES:
         da = acad_raw_degrees[rule.academic]
         dc = comp_raw_degrees[rule.competency]
         alpha = min(da, dc)
-        if alpha > max_alpha_by_output[rule.output]:
-            max_alpha_by_output[rule.output] = alpha
+        z_i = SUGENO_OUTPUT_CONSTANTS[rule.output]
+        weighted = alpha * z_i
+
+        numerator += weighted
+        denominator += alpha
+        alpha_sum[rule.output] += alpha
+        if alpha > alpha_max[rule.output]:
+            alpha_max[rule.output] = alpha
+
         rule_activations.append(
             {
                 "ruleCode": rule.code,
@@ -234,45 +243,33 @@ def _evaluate_mamdani_core(
                 "academicDegree": float(round_dec(da, 4)),
                 "competencyDegree": float(round_dec(dc, 4)),
                 "alpha": float(round_dec(alpha, 4)),
+                "consequentZ": float(z_i),
+                "weightedContribution": float(round_dec(weighted, 4)),
                 "description": rule.description,
             }
         )
 
-    def _aggregated_output_mu(z_val: Decimal) -> Decimal:
-        return max(
-            min(max_alpha_by_output[label], membership_degree(z_val, fs))
-            for label, fs in OUTPUT_FUZZY_SETS.items()
+    if denominator <= _ZERO:
+        raise ValueError(
+            "Weighted average Sugeno tidak terdefinisi karena total aktivasi aturan bernilai nol."
         )
 
-    z_grid = _build_z_grid(step_dec)
-    mu_grid: list[Decimal] = [_aggregated_output_mu(z) for z in z_grid]
-
-    area = _ZERO
-    moment = _ZERO
-    for i in range(len(z_grid) - 1):
-        z0 = z_grid[i]
-        z1 = z_grid[i + 1]
-        dx = z1 - z0
-        y0 = mu_grid[i]
-        y1 = mu_grid[i + 1]
-        area += dx * ((y0 + y1) / _TWO)
-        moment += dx * ((z0 * y0 + z1 * y1) / _TWO)
-
-    if area <= _ZERO:
-        raise ValueError("Centroid tidak terdefinisi karena seluruh aturan memiliki aktivasi nol.")
-
-    z_star_5dp = round_dec(moment / area, 5)
+    z_star_5dp = round_dec(numerator / denominator, 5)
     z_star_2dp = round_dec(z_star_5dp, 2)
 
-    # Always produce 101 points (z = 0, 1, ..., 100) for UI SVG visualizer
-    chart_z: list[float] = []
-    chart_mu: list[float] = []
-    for zi in range(101):
-        zd = Decimal(zi)
-        chart_z.append(float(zi))
-        chart_mu.append(float(round_dec(_aggregated_output_mu(zd), 4)))
+    singletons = [
+        {
+            "code": label,
+            "labelId": OUTPUT_FUZZY_SETS[label].label_id,
+            "z": float(SUGENO_OUTPUT_CONSTANTS[label]),
+            "alphaSum": float(round_dec(alpha_sum[label], 4)),
+            "alphaMax": float(round_dec(alpha_max[label], 4)),
+        }
+        for label in _OUTPUT_ORDER
+    ]
 
     trace: dict[str, Any] = {
+        "method": "SUGENO_ZERO",
         "academicInput": float(round_dec(acad_q, 2)),
         "competencyInput": float(round_dec(comp_q, 2)),
         "suitabilityScore": float(z_star_2dp),
@@ -281,15 +278,25 @@ def _evaluate_mamdani_core(
             "competency": comp_degrees,
         },
         "ruleActivations": rule_activations,
-        "centroidNumerator": float(round_dec(moment, 4)),
-        "centroidDenominator": float(round_dec(area, 4)),
-        "samplingStep": float(step_dec),
+        "singletons": singletons,
+        "centroidNumerator": float(round_dec(numerator, 4)),
+        "centroidDenominator": float(round_dec(denominator, 4)),
+        "samplingStep": 0.0,
         "aggregatedCurve": {
-            "z": chart_z,
-            "mu": chart_mu,
+            "z": [float(SUGENO_OUTPUT_CONSTANTS[k]) for k in _OUTPUT_ORDER],
+            "mu": [float(round_dec(alpha_sum[k], 4)) for k in _OUTPUT_ORDER],
         },
     }
     return trace, acad_q, comp_q, z_star_5dp
+
+
+def evaluate_sugeno(
+    academic: Decimal | int | float | str,
+    competency: Decimal | int | float | str,
+) -> dict[str, Any]:
+    """Evaluate Zero-Order Sugeno inference (MIN -> Weighted Average) and return FuzzyCalculationTrace."""
+    trace, _, _, _ = _evaluate_sugeno_core(academic, competency)
+    return trace
 
 
 def evaluate_mamdani(
@@ -297,9 +304,9 @@ def evaluate_mamdani(
     competency: Decimal | int | float | str,
     sampling_step: Decimal | int | float | str = Decimal("0.1"),
 ) -> dict[str, Any]:
-    """Evaluate Mamdani inference (MIN -> MAX -> Centroid) and return FuzzyCalculationTrace."""
-    trace, _, _, _ = _evaluate_mamdani_core(academic, competency, sampling_step)
-    return trace
+    """Compatibility wrapper delegating to Zero-Order Sugeno inference."""
+    del sampling_step
+    return evaluate_sugeno(academic, competency)
 
 
 def compute_academic_scores_by_track(
@@ -385,13 +392,13 @@ def compute_recommendations_from_track_scores(
     competency_scores: Mapping[str, Decimal | int | float | str],
     preferred_code: str | None,
 ) -> dict[str, Any]:
-    """Compute Mamdani recommendations, exact tie-breaker ranks, and preference comparison."""
+    """Compute Sugeno Orde-0 recommendations, exact tie-breaker ranks, and preference comparison."""
     raw_items: list[dict[str, Any]] = []
 
     for spec in SPECIALIZATIONS:
         acad_4dp = round_dec(academic_scores.get(spec.code, _ZERO), 4)
         comp_4dp = round_dec(competency_scores.get(spec.code, _ZERO), 4)
-        trace, acad_q, comp_q, suit_5dp = _evaluate_mamdani_core(acad_4dp, comp_4dp)
+        trace, acad_q, comp_q, suit_5dp = _evaluate_sugeno_core(acad_4dp, comp_4dp)
 
         acad_2dp = round_dec(acad_q, 2)
         comp_2dp = round_dec(comp_q, 2)
@@ -485,7 +492,7 @@ def compute_full_recommendations(
     preferred_code: str | None,
     courses: Sequence[CourseMaster] | None = None,
 ) -> dict[str, Any]:
-    """Compute weighted academic scores from grades and evaluate full Mamdani recommendations."""
+    """Compute weighted academic scores from grades and evaluate full Sugeno Orde-0 recommendations."""
     academic_scores = compute_academic_scores_by_track(grades_by_course_code, courses=courses)
     return compute_recommendations_from_track_scores(
         academic_scores,

@@ -55,7 +55,7 @@ const WORKFLOW_STEPS = [
   {
     num: "04",
     title: "Hasil Fuzzy & Surat Dosen PA",
-    desc: "Sistem menghitung skor kelayakan 0–100 tiap jalur dengan Fuzzy Mamdani dan menyiapkan surat rekomendasi PDF untuk konsultasi Dosen PA.",
+    desc: "Sistem menghitung skor kelayakan 0–100% tiap jalur dengan Fuzzy Sugeno Orde-0 dan menyiapkan surat rekomendasi PDF untuk konsultasi Dosen PA.",
     tag: "Cetak PDF PA",
     Icon: CheckCircle2,
   },
@@ -68,7 +68,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Apa fungsi memilih peminatan awal di tahap 1?",
-    a: "Pilihan peminatan awal berfungsi sebagai pembanding atau cek keselarasan minat pribadi Anda terhadap hasil objektif sistem pada dashboard. Pilihan ini tidak memengaruhi bobot maupun skor akhir perhitungan Fuzzy Mamdani.",
+    a: "Pilihan peminatan awal berfungsi sebagai pembanding atau cek keselarasan minat pribadi Anda terhadap hasil objektif sistem pada dashboard. Pilihan ini tidak memengaruhi bobot maupun skor akhir perhitungan Fuzzy Sugeno Orde-0.",
   },
   {
     q: "Mengapa tes kompetensi hanya dapat dikerjakan 1 kali?",
@@ -138,7 +138,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 <p className="pub-hero-desc">
                   Evaluasi kesesuaian jalur peminatan secara objektif dan transparan berdasarkan
                   nilai {courses.length} mata kuliah Semester 1–4 serta tes kompetensi 30 soal menggunakan
-                  metode inferensi Fuzzy Mamdani.
+                  metode inferensi Fuzzy Sugeno Orde-0.
                 </p>
                 <div className="pub-hero-actions">
                   <Link href={primaryHref} className="btn btn-gold">
@@ -193,8 +193,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 <div className="pub-metric-label">Tes Kompetensi 1×</div>
               </div>
               <div className="pub-metric-card">
-                <div className="pub-metric-value">Fuzzy Mamdani</div>
-                <div className="pub-metric-label">Metode Inferensi &amp; Centroid</div>
+                <div className="pub-metric-value">Sugeno Orde-0</div>
+                <div className="pub-metric-label">MIN &amp; Weighted Average</div>
               </div>
             </div>
           </div>
@@ -291,7 +291,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
             <div className="pub-section-head">
               <span className="eyebrow">Transparansi Metodologi</span>
               <h2 className="pub-section-title">
-                Metode Fuzzy Mamdani &amp; Konversi Nilai UNM
+                Metode Fuzzy Sugeno Orde-0 &amp; Konversi Nilai UNM
               </h2>
               <p className="pub-section-desc">
                 Seluruh skor kelayakan dihitung secara deterministik dengan parameter keanggotaan
@@ -301,7 +301,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
 
             <div className="pub-method-grid">
               <div className="pub-panel">
-                <h3 className="pub-panel-title">Cara Kerja Fuzzy Mamdani</h3>
+                <h3 className="pub-panel-title">Cara Kerja Fuzzy Sugeno Orde-0</h3>
                 <p className="pub-panel-desc">
                   Setiap jalur dievaluasi secara independen dari dua variabel masukan (Skor Akademik
                   Terbobot dan Skor Tes Kompetensi) pada domain 0–100.
@@ -311,7 +311,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">1</span>
                     <div>
-                      <strong>Agregasi Nilai Akademik MK Inti + Skor Tes Kompetensi</strong>
+                      <strong>Perhitungan Skor Akademik MK Inti + Skor Tes Kompetensi</strong>
                       <p>
                         Nilai huruf {courses.length} MK dinormalisasi ke skala 0–100 lalu dipetakan ke MK
                         inti tiap jalur (<span className="mono">{esCoreCount} ES</span>,{" "}
@@ -341,17 +341,16 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">3</span>
                     <div>
-                      <strong>9 Aturan MIN &amp; 5 Himpunan Output Simetris (Agregasi MAX)</strong>
+                      <strong>9 Aturan MIN &amp; 5 Konstanta Singleton Output</strong>
                       <p>
                         Sembilan aturan <span className="mono">IF–THEN</span> (R1–R9) menghitung
-                        derajat aktivasi <span className="mono">α = MIN(μ_Akademik, μ_Tes)</span>{" "}
-                        dan memetakan keluaran ke 5 himpunan segitiga simetris:{" "}
-                        <span className="mono">SR [0, 0, 25]</span>,{" "}
-                        <span className="mono">R [0, 25, 50]</span>,{" "}
-                        <span className="mono">S [25, 50, 75]</span>,{" "}
-                        <span className="mono">T [50, 75, 100]</span>, dan{" "}
-                        <span className="mono">ST [75, 100, 100]</span> melalui operator{" "}
-                        <span className="mono">MAX</span>.
+                        derajat aktivasi <span className="mono">αᵢ = MIN(μ_Akademik, μ_Tes)</span>{" "}
+                        dan memetakan keluaran ke 5 konstanta singleton:{" "}
+                        <span className="mono">SR (z = 0)</span>,{" "}
+                        <span className="mono">R (z = 25)</span>,{" "}
+                        <span className="mono">S (z = 50)</span>,{" "}
+                        <span className="mono">T (z = 75)</span>, dan{" "}
+                        <span className="mono">ST (z = 100)</span>.
                       </p>
                     </div>
                   </div>
@@ -359,14 +358,12 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">4</span>
                     <div>
-                      <strong>Defuzzifikasi Centroid (Rentang 8,33%–91,67%)</strong>
+                      <strong>Defuzzifikasi Weighted Average (0,00%–100,00%)</strong>
                       <p>
-                        Titik pusat kurva agregasi dihitung melalui{" "}
-                        <span className="mono">Z* = ∫ z·μ(z) dz / ∫ μ(z) dz</span> dengan
-                        integrasi numerik (<span className="mono">step = 0,3</span>), menghasilkan
-                        skor kelayakan pada rentang teoritis{" "}
-                        <span className="mono">8,33%–91,67%</span> secara mulus tanpa saturasi
-                        hingga nilai <span className="mono">100</span>.
+                        Skor akhir dihitung secara analitik eksak melalui rata-rata terbobot{" "}
+                        <span className="mono">Z* = Σ(αᵢ · zᵢ) / Σ(αᵢ)</span> tanpa aproksimasi
+                        sampling, menghasilkan nilai pada rentang penuh{" "}
+                        <span className="mono">0,00%–100,00%</span> secara mulus tanpa saturasi.
                       </p>
                     </div>
                   </div>
@@ -380,13 +377,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     style={{ width: "100%", height: "auto", display: "block" }}
                   >
                     <title id="pub-fuzzy-svg-title">
-                      Grafik Fungsi Keanggotaan Input Segitiga UNM Fuzzy Mamdani Model B+
+                      Grafik Fungsi Keanggotaan Input Segitiga UNM Fuzzy Sugeno Orde-0
                     </title>
                     <desc id="pub-fuzzy-svg-desc">
                       Tiga kurva keanggotaan input Segitiga UNM pada domain 0 sampai 100: Rendah
                       segitiga pada 0, 0, 50; Sedang segitiga pada 0, 50, 100; dan Tinggi segitiga
-                      pada 50, 100, 100. Variabel output memakai 5 himpunan simetris pada 0, 25, 50,
-                      75, 100.
+                      pada 50, 100, 100. Variabel output memakai 5 konstanta singleton Sugeno
+                      Orde-0 pada 0, 25, 50, 75, 100.
                     </desc>
 
                     {/* Horizontal gridlines */}
@@ -526,8 +523,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   </svg>
                   <p className="pub-svg-caption">
                     Kurva fungsi keanggotaan input Segitiga UNM (0–100): Rendah [0, 0, 50], Sedang
-                    [0, 50, 100], dan Tinggi [50, 100, 100], dipetakan ke 5 himpunan output simetris
-                    0–25–50–75–100 (SR, R, S, T, ST).
+                    [0, 50, 100], dan Tinggi [50, 100, 100], dipetakan ke 5 konstanta singleton
+                    output Sugeno Orde-0 pada 0, 25, 50, 75, dan 100 (SR–ST).
                   </p>
                 </div>
               </div>
@@ -586,7 +583,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               </h2>
               <p className="pub-section-desc">
                 Telusuri seluruh mata kuliah dasar Teknik Komputer beserta pemetaan bobot MK inti
-                Model B+ (<span className="mono">{esCoreCount} ES</span> /{" "}
+                eksklusif (<span className="mono">{esCoreCount} ES</span> /{" "}
                 <span className="mono">{scCoreCount} SC</span> /{" "}
                 <span className="mono">{jdfCoreCount} JDF</span>, dan{" "}
                 <span className="mono">{commonCount} MK</span> umum/fondasi berbobot{" "}
@@ -718,7 +715,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <a href="#alur">Alur Penggunaan</a>
                 </li>
                 <li>
-                  <a href="#metode">Metode Fuzzy Mamdani</a>
+                  <a href="#metode">Metode Fuzzy Sugeno Orde-0</a>
                 </li>
                 <li>
                   <a href="#kurikulum">Kurikulum 32 MK</a>
@@ -747,7 +744,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
 
           <div className="pub-footer-bottom">
             <span>© {currentYear} Prodi Teknik Komputer JTIK FT UNM</span>
-            <span>Metode Fuzzy Mamdani • Skala Nilai UNM 2025</span>
+            <span>Metode Fuzzy Sugeno Orde-0 • Skala Nilai UNM 2025</span>
           </div>
         </div>
       </footer>

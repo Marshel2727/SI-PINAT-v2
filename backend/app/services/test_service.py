@@ -201,7 +201,7 @@ def complete_test_and_compute(
     student_id: int,
     allow_incomplete_on_timeout: bool,
 ) -> dict[str, Any]:
-    """Finalize competency test, lock scores, and compute Mamdani fuzzy recommendations."""
+    """Finalize competency test, lock scores, and compute Fuzzy Sugeno Orde-0 recommendations."""
     student = _lock_student(db, student_id)
     if student.test_locked and student.workflow_status == "COMPLETED":
         return {"completed": True, "alreadyCompleted": True}

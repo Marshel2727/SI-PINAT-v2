@@ -224,7 +224,7 @@ def generate_recommendation_letter_pdf(
     y -= 8.0
     y = _draw_paragraph(
         pdf,
-        "Hasil perhitungan kesesuaian menggunakan metode Fuzzy Logic Mamdani berdasarkan capaian "
+        "Hasil perhitungan kesesuaian menggunakan metode Fuzzy Sugeno Orde-0 berdasarkan capaian "
         "mata kuliah Semester 1–4 dan tes kompetensi disajikan pada tabel berikut:",
         left,
         y,

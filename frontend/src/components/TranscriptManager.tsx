@@ -203,7 +203,7 @@ export function TranscriptManager({
           </h2>
           {isEditAfterComplete && (
             <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>
-              Perbaiki nilai yang salah ketik atau salah baca. Saat disimpan, rekomendasi Fuzzy Mamdani otomatis dihitung ulang menggunakan skor tes Anda yang sudah terkunci.
+              Perbaiki nilai yang salah ketik atau salah baca. Saat disimpan, rekomendasi Fuzzy Sugeno Orde-0 otomatis dihitung ulang menggunakan skor tes Anda yang sudah terkunci.
             </p>
           )}
         </div>

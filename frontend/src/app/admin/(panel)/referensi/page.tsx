@@ -60,24 +60,29 @@ type QuestionDialogState =
   | { kind: "edit"; question: AdminReferenceQuestion }
   | { kind: "delete"; question: AdminReferenceQuestion };
 
-const OUTPUT_BADGE_MAP: Record<string, { label: string; badgeClass: string }> = {
-  VERY_LOW: { label: "SR (Sangat Rendah)", badgeClass: "badge badge-danger" },
-  LOW: { label: "R (Rendah)", badgeClass: "badge admin-badge-muted" },
-  MEDIUM: { label: "S (Sedang)", badgeClass: "badge" },
-  HIGH: { label: "T (Tinggi)", badgeClass: "badge badge-success" },
-  VERY_HIGH: { label: "ST (Sangat Tinggi)", badgeClass: "badge badge-gold" },
+const OUTPUT_BADGE_MAP: Record<
+  string,
+  { short: string; label: string; defaultZ: number; badgeClass: string }
+> = {
+  VERY_LOW: { short: "SR", label: "Sangat Rendah", defaultZ: 0, badgeClass: "badge badge-danger" },
+  LOW: { short: "R", label: "Rendah", defaultZ: 25, badgeClass: "badge admin-badge-muted" },
+  MEDIUM: { short: "S", label: "Sedang", defaultZ: 50, badgeClass: "badge" },
+  HIGH: { short: "T", label: "Tinggi", defaultZ: 75, badgeClass: "badge badge-success" },
+  VERY_HIGH: { short: "ST", label: "Sangat Tinggi", defaultZ: 100, badgeClass: "badge badge-gold" },
 };
 
 function FuzzySetTableCard({
   headingId,
   title,
   subtitle,
+  paramHeader = "Titik Parameter",
   sets,
   emptyMessage,
 }: {
   headingId: string;
   title: string;
   subtitle: string;
+  paramHeader?: string;
   sets: AdminReferenceFuzzySet[];
   emptyMessage: string;
 }) {
@@ -103,7 +108,7 @@ function FuzzySetTableCard({
               <th>Kode</th>
               <th>Label</th>
               <th>Bentuk Kurva</th>
-              <th>Titik Parameter</th>
+              <th>{paramHeader}</th>
             </tr>
           </thead>
           <tbody>
@@ -127,8 +132,10 @@ function FuzzySetTableCard({
                   <td data-label="Bentuk Kurva" className="mono">
                     {fs.shape}
                   </td>
-                  <td data-label="Titik Parameter" className="mono">
-                    [{fs.points.join(", ")}]
+                  <td data-label={paramHeader} className="mono">
+                    {fs.shape === "SINGLETON" && fs.points.length === 1
+                      ? `z = ${fs.points[0]}`
+                      : `[${fs.points.join(", ")}]`}
                   </td>
                 </tr>
               ))
@@ -761,8 +768,9 @@ export default function AdminReferencePage() {
         <div>
           <h1 className="admin-page-title">Mata Kuliah &amp; Referensi Sistem</h1>
           <p className="admin-page-sub">
-            Model B+ (Opsi 1) · {data.courses.length} mata kuliah ({liveSummary.totalCredits} SKS) ·{" "}
-            {data.questions.length} soal tes · {data.fuzzyRules.length} aturan Fuzzy Mamdani
+            Fuzzy Sugeno Orde-0 (Opsi 1) · {data.courses.length} mata kuliah (
+            {liveSummary.totalCredits} SKS) · {data.questions.length} soal tes ·{" "}
+            {data.fuzzyRules.length} aturan inferensi
           </p>
         </div>
       </div>
@@ -1391,15 +1399,16 @@ export default function AdminReferencePage() {
 
           <FuzzySetTableCard
             headingId={outputSetsHeadingId}
-            title="Himpunan Fuzzy Output — 5 Tingkatan Simetris (0–100%)"
-            subtitle={`${(data.outputFuzzySets ?? []).length} himpunan output kesesuaian jalur untuk memisahkan R6/R8 dari R9`}
+            title="Konstanta Output Sugeno Orde-0 — 5 Singleton (0, 25, 50, 75, 100)"
+            subtitle={`${(data.outputFuzzySets ?? []).length} konstanta singleton kesesuaian jalur untuk agregasi Weighted Average (rentang 0,00%–100,00%)`}
+            paramHeader="Konstanta (z)"
             sets={data.outputFuzzySets ?? []}
-            emptyMessage="Himpunan fuzzy output belum tersedia dari server."
+            emptyMessage="Data konstanta output Sugeno Orde-0 belum tersedia dari server."
           />
 
           <section className="admin-card" style={{ display: "grid", gap: 10 }}>
             <h2 id={rulesHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-              9 Aturan Inferensi Mamdani (MIN–MAX)
+              9 Aturan Inferensi Fuzzy Sugeno Orde-0 (MIN → Weighted Average)
             </h2>
             <div
               className="admin-table-wrap"
@@ -1419,10 +1428,17 @@ export default function AdminReferencePage() {
                 </thead>
                 <tbody>
                   {data.fuzzyRules.map((rule) => {
-                    const outMeta = OUTPUT_BADGE_MAP[rule.output] ?? {
-                      label: rule.output,
-                      badgeClass: "badge badge-gold",
-                    };
+                    const outMeta = OUTPUT_BADGE_MAP[rule.output];
+                    const zVal = rule.consequentZ ?? outMeta?.defaultZ;
+                    const badgeClass = outMeta?.badgeClass ?? "badge badge-gold";
+                    const badgeText = outMeta
+                      ? zVal !== undefined
+                        ? `${outMeta.short} (z=${zVal})`
+                        : outMeta.short
+                      : zVal !== undefined
+                        ? `${rule.output} (z=${zVal})`
+                        : rule.output;
+                    const badgeTitle = outMeta ? `${outMeta.label} (${rule.output})` : rule.output;
                     return (
                       <tr key={rule.code}>
                         <td data-label="Kode" className="mono">
@@ -1436,10 +1452,11 @@ export default function AdminReferencePage() {
                         </td>
                         <td data-label="Output">
                           <span
-                            className={outMeta.badgeClass}
+                            className={badgeClass}
+                            title={badgeTitle}
                             style={rule.output === "VERY_HIGH" ? { fontWeight: 700 } : undefined}
                           >
-                            {outMeta.label}
+                            {badgeText}
                           </span>
                         </td>
                         <td data-label="Aturan IF–THEN">{rule.description}</td>
@@ -1730,9 +1747,10 @@ export default function AdminReferencePage() {
       >
         <div style={{ display: "grid", gap: 12 }}>
           <p style={{ margin: 0, fontSize: 13.5 }}>
-            Sistem akan menghitung ulang skor akademik dan rekomendasi Fuzzy Mamdani untuk seluruh
-            mahasiswa berstatus <strong>Selesai (COMPLETED)</strong> menggunakan daftar mata kuliah
-            serta bobot terbaru. Skor tes kompetensi yang sudah terkunci tetap dipertahankan.
+            Sistem akan menghitung ulang skor akademik dan rekomendasi Fuzzy Sugeno Orde-0 untuk
+            seluruh mahasiswa berstatus <strong>Selesai (COMPLETED)</strong> menggunakan daftar
+            mata kuliah serta bobot terbaru. Skor tes kompetensi yang sudah terkunci tetap
+            dipertahankan.
           </p>
           {dialogError && (
             <div className="notice notice-danger" role="alert">

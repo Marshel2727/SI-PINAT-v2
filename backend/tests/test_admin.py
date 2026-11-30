@@ -378,12 +378,21 @@ def test_admin_reference_simulator_and_audit_logs(client) -> None:
         "HIGH",
         "VERY_HIGH",
     ]
-    assert all(fs["shape"] == "TRIANGLE" for fs in ref["outputFuzzySets"])
+    assert all(fs["shape"] == "SINGLETON" for fs in ref["outputFuzzySets"])
+    assert [fs["points"] for fs in ref["outputFuzzySets"]] == [
+        [0.0],
+        [25.0],
+        [50.0],
+        [75.0],
+        [100.0],
+    ]
     assert len(ref["fuzzyRules"]) == 9
     assert ref["fuzzyRules"][0]["output"] == "VERY_LOW"
+    assert ref["fuzzyRules"][0]["consequentZ"] == 0.0
     assert ref["fuzzyRules"][-1]["output"] == "VERY_HIGH"
+    assert ref["fuzzyRules"][-1]["consequentZ"] == 100.0
 
-    # Simulator valid request (Model B+ exact outputs)
+    # Simulator valid request (Sugeno Orde-0 exact outputs)
     sim_res = client.post(
         "/api/admin/simulator",
         json={
@@ -402,14 +411,15 @@ def test_admin_reference_simulator_and_audit_logs(client) -> None:
         (r["specializationCode"], r["suitabilityScore"], r["rankPosition"])
         for r in sim["recommendations"]
     ] == [
-        ("ES-01", 73.35, 1),
-        ("SC-02", 61.88, 2),
-        ("JDF-03", 58.37, 3),
+        ("ES-01", 85.18, 1),
+        ("SC-02", 68.57, 2),
+        ("JDF-03", 57.5, 3),
     ]
+    assert sim["recommendations"][0]["trace"]["method"] == "SUGENO_ZERO"
     assert sim["topCodes"] == ["ES-01"]
     assert sim["hasTie"] is False
     assert sim["preferenceStatus"] == "EVALUASI_MINAT"
-    assert sim["gapToTop"] == 11.47
+    assert sim["gapToTop"] == 16.61
 
     # Simulator invalid score -> 422
     bad_sim = client.post(

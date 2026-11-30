@@ -389,7 +389,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
             <p style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
               Anda telah menjawab <strong>{answeredCount}</strong> dari <strong>{items.length}</strong> soal.
               Setelah dikonfirmasi, <strong>tes kompetensi dikunci permanen</strong> (tidak bisa dikerjakan ulang)
-              dan sistem menghitung skor Fuzzy Mamdani.
+              dan sistem menghitung skor Fuzzy Sugeno Orde-0.
             </p>
             {answeredCount < items.length && (
               <div className="notice notice-danger" style={{ marginBottom: 12 }}>
@@ -411,7 +411,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
                 disabled={submitting || answeredCount < items.length}
                 onClick={() => void submitTest(false)}
               >
-                {submitting ? "Menghitung Fuzzy Mamdani…" : "Ya, Kunci & Hitung Hasil"}
+                {submitting ? "Menghitung Fuzzy Sugeno…" : "Ya, Kunci & Hitung Hasil"}
               </button>
             </div>
           </div>

@@ -55,7 +55,7 @@ def save_grades_and_maybe_recalculate(
     preferred_code: str | None,
     grades: list[GradeInputItem],
 ) -> dict[str, Any]:
-    """Validate and store all active course grades; recalculate Mamdani output if test is locked."""
+    """Validate and store all active course grades; recalculate Sugeno Orde-0 output if test is locked."""
     active_courses = list_course_masters(db)
     course_lookup = build_course_lookup(active_courses)
 

@@ -114,8 +114,8 @@ export interface CourseMaster {
 /**
  * Katalog 32 Mata Kuliah Teknik Komputer UNM Semester 1–4 (90 SKS)
  * Kode & SKS mengikuti Buku Panduan ACO JTIK UNM Vol. 8,
- * Bobot relevansi mengikuti Model B+ Opsi 1 (eksklusif: 5 MK ES-01, 8 MK SC-02,
- * 5 MK JDF-03, dan 14 MK umum/fondasi berbobot 0).
+ * Bobot relevansi mengikuti skema Fuzzy Sugeno Orde-0 Opsi 1 (eksklusif: 5 MK ES-01,
+ * 8 MK SC-02, 5 MK JDF-03, dan 14 MK umum/fondasi berbobot 0).
  */
 export const COURSES: CourseMaster[] = [
   // Semester 1 (22 SKS)

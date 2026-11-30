@@ -11,10 +11,21 @@ export interface RuleActivationTrace {
   academicDegree: number;
   competencyDegree: number;
   alpha: number;
+  consequentZ?: number;
+  weightedContribution?: number;
   description: string;
 }
 
+export interface SingletonActivationSummary {
+  code: OutputFuzzyLabel;
+  labelId: string;
+  z: number;
+  alphaSum: number;
+  alphaMax: number;
+}
+
 export interface FuzzyCalculationTrace {
+  method?: string;
   academicInput: number;
   competencyInput: number;
   suitabilityScore: number;
@@ -23,6 +34,7 @@ export interface FuzzyCalculationTrace {
     competency: Record<FuzzyLabel, number>;
   };
   ruleActivations: RuleActivationTrace[];
+  singletons?: SingletonActivationSummary[];
   centroidNumerator: number;
   centroidDenominator: number;
   samplingStep: number;
