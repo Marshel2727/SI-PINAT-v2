@@ -8,11 +8,8 @@ import {
   CheckCircle2,
   Compass,
   Cpu,
-  FileSpreadsheet,
   HelpCircle,
   ShieldCheck,
-  Sparkles,
-  Users,
 } from "lucide-react";
 import {
   COURSES,
@@ -34,30 +31,22 @@ const WORKFLOW_STEPS = [
   {
     num: "01",
     title: "Masuk & Pilih Peminatan Awal",
-    desc: "Masuk menggunakan akun mahasiswa lalu pilih peminatan awal Anda sebagai tolok ukur pembanding keselarasan di dashboard.",
-    tag: "Pembanding Minat",
-    Icon: Compass,
+    desc: "Masuk menggunakan akun mahasiswa dan pilih peminatan awal sebagai pembanding di dashboard.",
   },
   {
     num: "02",
     title: "Input Transkrip Sem 1–4",
-    desc: "Impor berkas Excel, unggah PDF SIAKAD, atau isi manual nilai huruf resmi untuk 32 mata kuliah (90 SKS) semester 1 hingga 4.",
-    tag: "32 Mata Kuliah",
-    Icon: FileSpreadsheet,
+    desc: "Impor Excel, unggah PDF SIAKAD, atau isi manual nilai huruf resmi untuk 32 mata kuliah (90 SKS).",
   },
   {
     num: "03",
     title: "Tes Kompetensi 30 Soal",
-    desc: "Kerjakan 30 soal objektif (10 soal per bidang peminatan). Tes hanya dapat dikirimkan 1 kali dan langsung terkunci permanen.",
-    tag: "1× Kesempatan",
-    Icon: Sparkles,
+    desc: "Kerjakan 30 soal objektif (10 soal per jalur). Tes hanya dapat dikirimkan 1 kali dan langsung terkunci.",
   },
   {
     num: "04",
     title: "Hasil Fuzzy & Surat Dosen PA",
-    desc: "Sistem menghitung skor kelayakan 0–100% tiap jalur dengan Fuzzy Sugeno Orde-0 dan menyiapkan surat rekomendasi PDF untuk konsultasi Dosen PA.",
-    tag: "Cetak PDF PA",
-    Icon: CheckCircle2,
+    desc: "Sistem menghitung skor kelayakan 0–100% dan menyiapkan surat rekomendasi PDF untuk Dosen PA.",
   },
 ] as const;
 
@@ -136,9 +125,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   Sistem Pendukung Keputusan Jalur Peminatan Teknik Komputer UNM
                 </h1>
                 <p className="pub-hero-desc">
-                  Evaluasi kesesuaian jalur peminatan secara objektif dan transparan berdasarkan
-                  nilai {courses.length} mata kuliah Semester 1–4 serta tes kompetensi 30 soal menggunakan
-                  metode inferensi Fuzzy Sugeno Orde-0.
+                  Rekomendasi jalur peminatan berbasis transkrip akademik dan tes kompetensi
+                  menggunakan metode Fuzzy Sugeno Orde-0.
                 </p>
                 <div className="pub-hero-actions">
                   <Link href={primaryHref} className="btn btn-gold">
@@ -167,12 +155,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       </div>
                     </div>
                   ))}
-                </div>
-                <div className="pub-hero-panel-foot">
-                  <Users size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
-                  <span>
-                    Skor kelayakan 0–100 + surat rekomendasi untuk konsultasi Dosen PA
-                  </span>
                 </div>
               </aside>
             </div>
@@ -206,10 +188,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
             <div className="pub-section-head">
               <span className="eyebrow">Tiga Jalur Peminatan</span>
               <h2 className="pub-section-title">Fokus Keahlian &amp; Mata Kuliah Inti</h2>
-              <p className="pub-section-desc">
-                Program Studi Teknik Komputer JTIK FT UNM menyediakan tiga jalur peminatan utama
-                dengan pemetaan bobot relevansi kurikulum dan profil karier lulusan.
-              </p>
             </div>
 
             <div className="pub-spec-grid">
@@ -232,7 +210,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <p className="pub-spec-tagline">{spec.tagline}</p>
                     <p className="pub-spec-desc">{spec.description}</p>
 
-                    <div className="pub-spec-sublabel">Mata Kuliah Inti Peminatan (Bobot &gt; 0)</div>
+                    <div className="pub-spec-sublabel">Mata Kuliah Inti</div>
                     <div className="pub-chip-list">
                       {coreCourses.map((course) => (
                         <span key={course.code} className="pub-chip">
@@ -263,22 +241,14 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
             <div className="pub-section-head">
               <span className="eyebrow">Alur Penggunaan</span>
               <h2 className="pub-section-title">Empat Tahap di Workspace Mahasiswa</h2>
-              <p className="pub-section-desc">
-                Mahasiswa menyelesaikan empat langkah terurut dari pencatatan minat awal hingga
-                pencetakan surat rekomendasi resmi untuk konsultasi Dosen PA.
-              </p>
             </div>
 
             <div className="pub-steps-grid">
-              {WORKFLOW_STEPS.map(({ num, title, desc, tag, Icon }) => (
+              {WORKFLOW_STEPS.map(({ num, title, desc }) => (
                 <article key={num} className="pub-step-card">
                   <div className="pub-step-num mono">{num}</div>
                   <h3 className="pub-step-title">{title}</h3>
                   <p className="pub-step-desc">{desc}</p>
-                  <span className="pub-step-tag">
-                    <Icon size={13} aria-hidden="true" />
-                    <span>{tag}</span>
-                  </span>
                 </article>
               ))}
             </div>
@@ -294,32 +264,23 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 Metode Fuzzy Sugeno Orde-0 &amp; Konversi Nilai UNM
               </h2>
               <p className="pub-section-desc">
-                Seluruh skor kelayakan dihitung secara deterministik dengan parameter keanggotaan
-                dan skala nilai huruf resmi Universitas Negeri Makassar.
+                Evaluasi deterministik berdasarkan parameter keanggotaan dan skala nilai resmi UNM.
               </p>
             </div>
 
             <div className="pub-method-grid">
               <div className="pub-panel">
                 <h3 className="pub-panel-title">Cara Kerja Fuzzy Sugeno Orde-0</h3>
-                <p className="pub-panel-desc">
-                  Setiap jalur dievaluasi secara independen dari dua variabel masukan (Skor Akademik
-                  Terbobot dan Skor Tes Kompetensi) pada domain 0–100.
-                </p>
 
                 <div className="pub-fuzzy-steps">
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">1</span>
                     <div>
-                      <strong>Perhitungan Skor Akademik MK Inti + Skor Tes Kompetensi</strong>
+                      <strong>Skor Akademik Terbobot &amp; Tes Kompetensi</strong>
                       <p>
-                        Nilai huruf {courses.length} MK dinormalisasi ke skala 0–100 lalu dipetakan ke MK
-                        inti tiap jalur (<span className="mono">{esCoreCount} ES</span>,{" "}
-                        <span className="mono">{scCoreCount} SC</span>,{" "}
-                        <span className="mono">{jdfCoreCount} JDF</span>; {commonCount} MK umum/fondasi
-                        berbobot <span className="mono">0.0</span>) dengan rata-rata terbobot{" "}
-                        <span className="mono">SKS × bobot</span>, lalu dipasangkan dengan skor tes
-                        kompetensi (10 soal per bidang).
+                        Nilai transkrip dinormalisasi (<span className="mono">0–100</span>) lalu
+                        dihitung rata-rata terbobot <span className="mono">SKS × bobot</span> tiap
+                        jalur dan dipasangkan dengan skor tes kompetensi (10 soal/jalur).
                       </p>
                     </div>
                   </div>
@@ -329,9 +290,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <div>
                       <strong>Fuzzifikasi Segitiga UNM (0–50–100)</strong>
                       <p>
-                        Kedua variabel input memakai 3 himpunan kurva segitiga yang selaras
-                        dengan skala nilai UNM (<span className="mono">E=0, D=25, C=50, B=75, A=100</span>
-                        ): <span className="mono">Rendah [0, 0, 50]</span>,{" "}
+                        Setiap input dipetakan ke 3 himpunan kurva segitiga:{" "}
+                        <span className="mono">Rendah [0, 0, 50]</span>,{" "}
                         <span className="mono">Sedang [0, 50, 100]</span>, dan{" "}
                         <span className="mono">Tinggi [50, 100, 100]</span>.
                       </p>
@@ -341,16 +301,11 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">3</span>
                     <div>
-                      <strong>9 Aturan MIN &amp; 5 Konstanta Singleton Output</strong>
+                      <strong>9 Aturan MIN &amp; 5 Konstanta Singleton</strong>
                       <p>
-                        Sembilan aturan <span className="mono">IF–THEN</span> (R1–R9) menghitung
-                        derajat aktivasi <span className="mono">αᵢ = MIN(μ_Akademik, μ_Tes)</span>{" "}
-                        dan memetakan keluaran ke 5 konstanta singleton:{" "}
-                        <span className="mono">SR (z = 0)</span>,{" "}
-                        <span className="mono">R (z = 25)</span>,{" "}
-                        <span className="mono">S (z = 50)</span>,{" "}
-                        <span className="mono">T (z = 75)</span>, dan{" "}
-                        <span className="mono">ST (z = 100)</span>.
+                        Aturan <span className="mono">R1–R9</span> menghitung{" "}
+                        <span className="mono">αᵢ = MIN(μ_Akademik, μ_Tes)</span> dan
+                        memetakannya ke konstanta singleton <span className="mono">0, 25, 50, 75, 100</span>.
                       </p>
                     </div>
                   </div>
@@ -358,12 +313,10 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-fuzzy-step">
                     <span className="pub-fuzzy-step-badge mono">4</span>
                     <div>
-                      <strong>Defuzzifikasi Weighted Average (0,00%–100,00%)</strong>
+                      <strong>Defuzzifikasi Weighted Average</strong>
                       <p>
-                        Skor akhir dihitung secara analitik eksak melalui rata-rata terbobot{" "}
-                        <span className="mono">Z* = Σ(αᵢ · zᵢ) / Σ(αᵢ)</span> tanpa aproksimasi
-                        sampling, menghasilkan nilai pada rentang penuh{" "}
-                        <span className="mono">0,00%–100,00%</span> secara mulus tanpa saturasi.
+                        Skor akhir <span className="mono">Z* = Σ(αᵢ · zᵢ) / Σ(αᵢ)</span> dihitung
+                        analitik pada rentang penuh <span className="mono">0,00%–100,00%</span>.
                       </p>
                     </div>
                   </div>
@@ -521,21 +474,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       </text>
                     ))}
                   </svg>
-                  <p className="pub-svg-caption">
-                    Kurva fungsi keanggotaan input Segitiga UNM (0–100): Rendah [0, 0, 50], Sedang
-                    [0, 50, 100], dan Tinggi [50, 100, 100], dipetakan ke 5 konstanta singleton
-                    output Sugeno Orde-0 pada 0, 25, 50, 75, dan 100 (SR–ST).
-                  </p>
                 </div>
               </div>
 
               <div className="pub-panel">
                 <h3 className="pub-panel-title">Konversi Nilai Resmi UNM (12 Tingkat)</h3>
                 <p className="pub-panel-desc">
-                  Mengacu pada Peraturan Rektor UNM No. 2 Tahun 2025 Pasal 37 ayat (6) &amp; (7).
-                  Nilai <span className="mono">C-</span>, <span className="mono">D+</span>,{" "}
-                  <span className="mono">D</span>, <span className="mono">D-</span>, dan{" "}
-                  <span className="mono">E</span> dinyatakan tidak lulus.
+                  Peraturan Rektor UNM No. 2 Tahun 2025 Pasal 37 ayat (6) &amp; (7).
                 </p>
 
                 <div className="pub-grade-table-wrap">
@@ -582,14 +527,10 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 {courses.length} Mata Kuliah Semester 1–4 ({totalCredits} SKS)
               </h2>
               <p className="pub-section-desc">
-                Telusuri seluruh mata kuliah dasar Teknik Komputer beserta pemetaan bobot MK inti
-                eksklusif (<span className="mono">{esCoreCount} ES</span> /{" "}
-                <span className="mono">{scCoreCount} SC</span> /{" "}
-                <span className="mono">{jdfCoreCount} JDF</span>, dan{" "}
-                <span className="mono">{commonCount} MK</span> umum/fondasi berbobot{" "}
-                <span className="mono">0.0</span>) terhadap peminatan{" "}
-                <span className="mono">ES-01</span>, <span className="mono">SC-02</span>, dan{" "}
-                <span className="mono">JDF-03</span> berdasarkan Buku Panduan ACO JTIK UNM Vol. 8.
+                Pemetaan bobot MK inti (<span className="mono">{esCoreCount} ES</span>,{" "}
+                <span className="mono">{scCoreCount} SC</span>,{" "}
+                <span className="mono">{jdfCoreCount} JDF</span>) dan{" "}
+                <span className="mono">{commonCount} MK</span> umum untuk tiap jalur peminatan.
               </p>
             </div>
 
@@ -604,10 +545,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               <div className="pub-faq-intro">
                 <span className="eyebrow">Pertanyaan Umum</span>
                 <h2 className="pub-section-title">Ketentuan &amp; Informasi Penggunaan</h2>
-                <p className="pub-section-desc">
-                  Jawaban atas pertanyaan yang sering diajukan mahasiswa sebelum memulai pengisian
-                  data transkrip dan tes kompetensi.
-                </p>
 
                 <div className="pub-faq-aside-card">
                   <div className="pub-faq-aside-title">Ringkasan Ketentuan Cepat</div>
@@ -662,8 +599,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       : "Siap Mengetahui Peminatan yang Paling Sesuai?"}
                 </h2>
                 <p className="pub-cta-desc">
-                  Masuk ke workspace mahasiswa untuk melengkapi nilai 32 mata kuliah Semester 1–4,
-                  mengikuti tes kompetensi 30 soal, dan mencetak surat rekomendasi Dosen PA.
+                  Masuk ke workspace untuk melengkapi evaluasi dan mencetak surat rekomendasi.
                 </p>
               </div>
               <div className="pub-cta-actions">
@@ -671,9 +607,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <span>{primaryLabel}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <a href="#kurikulum" className="btn btn-ghost-light">
-                  Lihat Kurikulum 32 MK
-                </a>
               </div>
             </div>
           </div>
@@ -684,7 +617,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         <div className="pub-container">
           <div className="pub-footer-grid">
             <div className="pub-footer-brand">
-              <div className="pub-brand" style={{ marginBottom: 12 }}>
+              <div className="pub-brand">
                 <img
                   src="/images/logo-unm-white.png"
                   alt="Logo Universitas Negeri Makassar"
@@ -698,11 +631,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <small>Teknik Komputer • UNM</small>
                 </div>
               </div>
-              <p style={{ margin: 0, maxWidth: 420, fontSize: 13 }}>
-                Sistem Informasi Pemilihan Peminatan Mahasiswa Program Studi Teknik Komputer,
-                Jurusan Teknik Informatika dan Komputer, Fakultas Teknik Universitas Negeri
-                Makassar.
-              </p>
             </div>
 
             <div className="pub-footer-col">

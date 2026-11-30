@@ -81,7 +81,7 @@ function FuzzySetTableCard({
 }: {
   headingId: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   paramHeader?: string;
   sets: AdminReferenceFuzzySet[];
   emptyMessage: string;
@@ -92,9 +92,11 @@ function FuzzySetTableCard({
         <h2 id={headingId} className="admin-card-title" style={{ margin: 0 }}>
           {title}
         </h2>
-        <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
-          {subtitle}
-        </p>
+        {subtitle && (
+          <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
+            {subtitle}
+          </p>
+        )}
       </div>
       <div
         className="admin-table-wrap"
@@ -767,11 +769,6 @@ export default function AdminReferencePage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Mata Kuliah &amp; Referensi Sistem</h1>
-          <p className="admin-page-sub">
-            Fuzzy Sugeno Orde-0 (Opsi 1) · {data.courses.length} mata kuliah (
-            {liveSummary.totalCredits} SKS) · {data.questions.length} soal tes ·{" "}
-            {data.fuzzyRules.length} aturan inferensi
-          </p>
         </div>
       </div>
 
@@ -825,16 +822,10 @@ export default function AdminReferencePage() {
       {tab === "courses" && (
         <section className="admin-card" style={{ display: "grid", gap: 12 }}>
           {/* Header & Primary Action Buttons */}
-          <div className="admin-toolbar" style={{ alignItems: "flex-start" }}>
-            <div>
-              <h2 id={coursesHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-                Manajemen Mata Kuliah &amp; Beban/Bobot ({data.courses.length} MK)
-              </h2>
-              <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
-                Atur beban relevansi <span className="mono">0.0 – 1.0</span> tiap mata kuliah terhadap{" "}
-                <strong>ES-01</strong>, <strong>SC-02</strong>, dan <strong>JDF-03</strong>, atau tambah/ubah/hapus mata kuliah.
-              </p>
-            </div>
+          <div className="admin-toolbar" style={{ alignItems: "center" }}>
+            <h2 id={coursesHeadingId} className="admin-card-title" style={{ margin: 0 }}>
+              Daftar Mata Kuliah
+            </h2>
 
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button
@@ -1137,17 +1128,10 @@ export default function AdminReferencePage() {
 
       {tab === "questions" && (
         <section className="admin-card" style={{ display: "grid", gap: 12 }}>
-          <div className="admin-toolbar" style={{ alignItems: "flex-start" }}>
-            <div>
-              <h2 id={questionsHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-                Bank Soal Tes Kompetensi ({filteredQuestions.length} / {data.questions.length})
-              </h2>
-              <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
-                Mode 2 (Sampling Acak): tiap mahasiswa menerima maks{" "}
-                <span className="mono">{MAX_QUESTIONS_PER_TRACK}</span> soal aktif per peminatan
-                (maks {MAX_QUESTIONS_PER_TRACK * 3} soal per paket tes).
-              </p>
-            </div>
+          <div className="admin-toolbar" style={{ alignItems: "center" }}>
+            <h2 id={questionsHeadingId} className="admin-card-title" style={{ margin: 0 }}>
+              Bank Soal Tes Kompetensi ({filteredQuestions.length} / {data.questions.length})
+            </h2>
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -1187,7 +1171,7 @@ export default function AdminReferencePage() {
                   className={info.active === 0 ? "badge badge-danger mono" : "badge badge-gold mono"}
                   title={`Bank aktif: ${info.active} (${info.total} total) → Paket siswa: ${info.sampled} soal`}
                 >
-                  {code}: {info.active} aktif → {info.sampled}/{MAX_QUESTIONS_PER_TRACK} paket
+                  {code}: {info.sampled}/{MAX_QUESTIONS_PER_TRACK}
                 </span>
               );
             })}
@@ -1399,8 +1383,7 @@ export default function AdminReferencePage() {
 
           <FuzzySetTableCard
             headingId={outputSetsHeadingId}
-            title="Konstanta Output Sugeno Orde-0 — 5 Singleton (0, 25, 50, 75, 100)"
-            subtitle={`${(data.outputFuzzySets ?? []).length} konstanta singleton kesesuaian jalur untuk agregasi Weighted Average (rentang 0,00%–100,00%)`}
+            title="Konstanta Output Sugeno (5 Singleton)"
             paramHeader="Konstanta (z)"
             sets={data.outputFuzzySets ?? []}
             emptyMessage="Data konstanta output Sugeno Orde-0 belum tersedia dari server."

@@ -127,10 +127,6 @@ export default function AdminSimulatorPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Simulator Fuzzy Sugeno Orde-0</h1>
-          <p className="admin-page-sub">
-            Kurva Input Segitiga UNM (0–50–100) · 5 Konstanta SINGLETON (0, 25, 50, 75, 100) ·
-            Weighted Average (Z*) · Rentang 0,00%–100,00%
-          </p>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
           <RotateCcw size={14} aria-hidden="true" />
@@ -297,15 +293,9 @@ export default function AdminSimulatorPage() {
           {activeTrace && (
             <section className="admin-card" style={{ display: "grid", gap: 12 }}>
               <div className="admin-toolbar">
-                <div>
-                  <h2 className="admin-card-title" style={{ margin: 0 }}>
-                    Visualisasi Kurva Input, Singleton Output &amp; 9 Aturan Sugeno Orde-0
-                  </h2>
-                  <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--text-muted)" }}>
-                    Evaluasi 9 aturan MIN terhadap 5 konstanta SINGLETON dan agregasi Weighted
-                    Average (Z*)
-                  </p>
-                </div>
+                <h2 className="admin-card-title" style={{ margin: 0 }}>
+                  Visualisasi Fuzzy Sugeno
+                </h2>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {result.recommendations.map((rec) => (
                     <button

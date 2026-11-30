@@ -123,7 +123,7 @@ export function PublicCurriculumExplorer({
 
         <div className="pub-filter-group">
           <span className="pub-filter-label" id="pub-curr-track-label">
-            Fokus Peminatan (MK Inti, Bobot &gt; 0)
+            Fokus Peminatan
           </span>
           <div className="pub-filter-pills" role="group" aria-labelledby="pub-curr-track-label">
             {TRACK_OPTIONS.map((option) => {
@@ -151,7 +151,7 @@ export function PublicCurriculumExplorer({
           <strong className="mono">{totalCredits}</strong> SKS
         </span>
         <span>
-          <span className="pub-weight-pill is-core">&gt; 0.0</span> Bobot MK inti jalur (0.0 = MK umum / luar jalur)
+          <span className="pub-weight-pill is-core">&gt; 0.0</span> = MK inti
         </span>
       </div>
 

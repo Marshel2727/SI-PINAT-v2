@@ -72,7 +72,6 @@ export default function AdminDashboardPage() {
       <div className="admin-page-head">
         <div>
           <h1 className="admin-page-title">Ringkasan Asesmen</h1>
-          <p className="admin-page-sub">Pemantauan status mahasiswa dan hasil peminatan TEKOM UNM</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
@@ -118,7 +117,7 @@ export default function AdminDashboardPage() {
             {summary.totalCourses} / {summary.totalQuestions}
           </strong>
           <span className="admin-kpi-meta">
-            {summary.totalCourses} MK · {summary.totalQuestions} Soal · {summary.totalRules} Aturan
+            MK · Soal · {summary.totalRules} Aturan Fuzzy
           </span>
         </article>
       </section>

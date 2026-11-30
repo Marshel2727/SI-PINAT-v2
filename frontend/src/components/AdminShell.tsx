@@ -249,10 +249,6 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
               </Link>
 
               <div className="admin-topbar-context">
-                <span className="admin-topbar-kicker">Admin TEKOM</span>
-                <span className="admin-topbar-sep" aria-hidden="true">
-                  /
-                </span>
                 <span className="admin-topbar-section">{sectionLabel}</span>
               </div>
             </div>

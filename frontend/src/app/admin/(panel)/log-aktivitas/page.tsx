@@ -51,7 +51,6 @@ export default function AdminAuditLogsPage() {
           <h1 id={tableHeadingId} className="admin-page-title">
             Log Aktivitas Admin
           </h1>
-          <p className="admin-page-sub">Catatan audit tindakan administratif (100 terbaru)</p>
         </div>
         <button
           type="button"

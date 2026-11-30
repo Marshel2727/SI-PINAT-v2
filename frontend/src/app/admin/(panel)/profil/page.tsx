@@ -86,7 +86,7 @@ export default function AdminProfilePage() {
         <div>
           <h1 className="admin-page-title">Profil Admin</h1>
           <p className="admin-page-sub">
-            {admin.email} · Terdaftar {formatAdminDate(admin.createdAt)}
+            Terdaftar {formatAdminDate(admin.createdAt)}
           </p>
         </div>
       </div>

@@ -264,7 +264,6 @@ export default function AdminStudentsPage() {
           <h1 id={tableHeadingId} className="admin-page-title">
             Manajemen Mahasiswa
           </h1>
-          <p className="admin-page-sub">Kelola akun, pantau asesmen, reset tes, dan ekspor data</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <a className="btn btn-gold btn-sm" href={exportUrl}>
