@@ -867,20 +867,19 @@ table.data-table tbody tr:nth-child(even) {
   height: auto;
 }
 
-.login-bottom-band {
+.art-bottom-wave {
   position: absolute;
   bottom: 0;
   left: 0;
-  right: 0;
-  height: 6px;
-  background: var(--navy);
-  border-top: 2px solid var(--gold);
+  width: 100%;
+  height: clamp(120px, 21vh, 210px);
+  display: block;
 }
 
 .login-concept-brand {
   position: absolute;
-  top: 24px;
-  left: 24px;
+  top: 22px;
+  left: 26px;
   z-index: 4;
   display: inline-flex;
   align-items: center;
@@ -898,24 +897,24 @@ table.data-table tbody tr:nth-child(even) {
 .login-brand-divider {
   width: 2px;
   height: 36px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--gold-deep);
   flex-shrink: 0;
 }
 
 .login-concept-brand-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--navy);
-  letter-spacing: 0;
-  line-height: 1.2;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
 }
 
 .login-concept-brand-sub {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: #495d99;
   margin-top: 2px;
 }
 
@@ -923,36 +922,35 @@ table.data-table tbody tr:nth-child(even) {
   position: relative;
   z-index: 5;
   width: 100%;
-  max-width: 416px;
-  background: var(--surface);
-  color: var(--text);
+  max-width: 400px;
+  background: var(--navy);
+  color: #ffffff;
   border-radius: 16px;
-  padding: 32px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--navy);
+  padding: 32px 30px 26px;
+  box-shadow: 0 24px 52px -12px rgba(1, 30, 96, 0.42);
+  border: 1px solid rgba(106, 127, 192, 0.35);
 }
 
 .login-concept-title {
   margin: 0 0 8px;
-  text-align: left;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--navy);
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .login-concept-subtitle {
-  margin: 0 0 24px;
-  text-align: left;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--text-muted);
+  margin: 0 0 22px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #dce4f7;
 }
 
 .login-concept-form {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .pill-field {
@@ -963,45 +961,45 @@ table.data-table tbody tr:nth-child(even) {
 
 .login-concept-card .pill-field input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 40px 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-alt);
-  color: var(--text);
+  min-height: 46px;
+  padding: 10px 44px 10px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(106, 127, 192, 0.55);
+  background: #365199;
+  color: #ffffff;
   font-size: 13.5px;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .login-concept-card .pill-field input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.85;
+  color: #d6dff7;
+  opacity: 0.9;
 }
 
 .login-concept-card .pill-field input:focus {
   outline: none;
-  background: var(--surface);
-  border-color: var(--navy);
+  background: #405eac;
+  border-color: var(--gold);
 }
 
 .login-concept-card .pill-field input:-webkit-autofill,
 .login-concept-card .pill-field input:-webkit-autofill:hover {
-  -webkit-box-shadow: 0 0 0 1000px #f8f7f4 inset;
-  -webkit-text-fill-color: #0f1a33;
-  caret-color: #0f1a33;
+  -webkit-box-shadow: 0 0 0 1000px #365199 inset;
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
 }
 
 .login-concept-card .pill-field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
-  -webkit-text-fill-color: #0f1a33;
-  caret-color: #0f1a33;
+  -webkit-box-shadow: 0 0 0 1000px #405eac inset;
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
 }
 
 .pill-icon,
 .pill-icon-btn {
   position: absolute;
-  right: 12px;
-  color: var(--text-muted);
+  right: 14px;
+  color: #ffffff;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -1013,31 +1011,29 @@ table.data-table tbody tr:nth-child(even) {
   border: none;
   cursor: pointer;
   padding: 6px;
-  right: 6px;
-  border-radius: 6px;
+  right: 9px;
+  border-radius: 999px;
 }
 
 .pill-icon-btn:hover {
-  background: rgba(15, 26, 51, 0.06);
-  color: var(--navy);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .login-concept-note {
-  font-size: 12px;
-  color: var(--text-muted);
-  text-align: left;
-  margin-top: 0;
+  font-size: 11.5px;
+  color: #cfd8f3;
+  text-align: center;
+  margin-top: -2px;
 }
 
 .login-concept-error {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--danger-bg);
-  color: var(--danger);
-  border: 1px solid #fecaca;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #8b1821;
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -1049,30 +1045,30 @@ table.data-table tbody tr:nth-child(even) {
 .register-meta-grid {
   display: grid;
   grid-template-columns: 1.4fr 1fr 0.9fr;
-  gap: 12px;
+  gap: 10px;
 }
 
 .register-meta-grid .pill-field input[type="number"] {
-  padding-right: 12px;
+  padding-right: 14px;
 }
 
 .register-concept-success {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--success-bg);
-  border: 1px solid #bbf7d0;
-  color: var(--success);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #064e3b;
   font-size: 12.5px;
   font-weight: 500;
 }
 
 .register-success-link {
   display: inline-block;
-  margin-top: 4px;
-  font-weight: 600;
+  margin-top: 6px;
+  font-weight: 700;
   color: var(--navy);
   text-decoration: underline;
 }
@@ -1085,22 +1081,22 @@ table.data-table tbody tr:nth-child(even) {
 
 .login-concept-submit {
   width: 100%;
-  min-height: 44px;
-  margin-top: 4px;
-  border-radius: 8px;
+  min-height: 46px;
+  margin-top: 6px;
+  border-radius: 999px;
   border: none;
-  background: var(--navy);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--navy);
   font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .login-concept-submit:hover:not(:disabled) {
-  background: var(--navy-hover);
-  color: #ffffff;
+  background: var(--gold);
+  color: var(--navy-deep);
 }
 
 .login-concept-submit:disabled {
@@ -1114,19 +1110,19 @@ table.data-table tbody tr:nth-child(even) {
   gap: 6px;
   background: transparent;
   border: none;
-  color: var(--text-muted);
+  color: #dce4f7;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .login-about-trigger:hover {
-  color: var(--navy);
-  background: var(--surface-alt);
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 @media (max-width: 900px) {
@@ -1997,7 +1993,19 @@ table.data-table tbody tr:nth-child(even) {
   }
 
   .login-concept-brand {
-    animation: sipinat-fade-up 320ms var(--ease-decelerate) both;
+    animation: sipinat-fade-up 360ms var(--ease-decelerate) both;
+  }
+
+  .art-ai-top-right {
+    animation: sipinat-fade-up 420ms var(--ease-decelerate) 60ms both;
+  }
+
+  .art-embedded-left {
+    animation: sipinat-fade-up 450ms var(--ease-decelerate) 100ms both;
+  }
+
+  .art-network-right {
+    animation: sipinat-fade-up 480ms var(--ease-decelerate) 140ms both;
   }
 
   .question-stage {
