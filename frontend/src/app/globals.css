@@ -3294,7 +3294,7 @@ dialog.admin-dialog::backdrop {
 
 .pub-mobile-nav {
   display: block;
-  background: var(--navy-deep);
+  background: var(--navy);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
