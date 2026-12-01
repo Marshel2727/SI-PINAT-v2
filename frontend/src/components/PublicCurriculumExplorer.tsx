@@ -155,6 +155,7 @@ export function PublicCurriculumExplorer({
         </span>
       </div>
 
+      <div key={`${semesterFilter}-${trackFocus}`} className="pub-curr-stage">
       {filtered.length === 0 ? (
         <div className="pub-curr-empty">
           <p style={{ marginBottom: 12 }}>
@@ -236,6 +237,7 @@ export function PublicCurriculumExplorer({
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

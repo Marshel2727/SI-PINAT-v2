@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AdminDialog } from "@/components/AdminDialog";
+import { AdminCardSkeleton } from "@/components/AdminSkeleton";
 import { adminFetch, AdminApiError } from "@/lib/adminApi";
 import type {
   AdminCourseCreateInput,
@@ -749,11 +750,7 @@ export default function AdminReferencePage() {
   }
 
   if (loading) {
-    return (
-      <div className="admin-card">
-        <span style={{ color: "var(--text-muted)" }}>Memuat basis referensi…</span>
-      </div>
-    );
+    return <AdminCardSkeleton rows={7} />;
   }
 
   if (errorMsg || !data) {
@@ -819,6 +816,7 @@ export default function AdminReferencePage() {
         </button>
       </div>
 
+      <div key={tab} className="tab-panel-stage" style={{ display: "grid", gap: 14 }}>
       {tab === "courses" && (
         <section className="admin-card" style={{ display: "grid", gap: 12 }}>
           {/* Header & Primary Action Buttons */}
@@ -1419,6 +1417,7 @@ export default function AdminReferencePage() {
           </section>
         </div>
       )}
+      </div>
 
       {/* Dialog Tambah / Edit Mata Kuliah */}
       <AdminDialog

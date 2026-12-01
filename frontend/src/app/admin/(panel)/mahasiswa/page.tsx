@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminDialog } from "@/components/AdminDialog";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import {
   adminFetch,
   AdminApiError,
@@ -379,11 +380,7 @@ export default function AdminStudentsPage() {
           </thead>
           <tbody>
             {loading && !payload ? (
-              <tr>
-                <td colSpan={8} data-label="Info" style={{ textAlign: "center", color: "var(--text-muted)" }}>
-                  Memuat data mahasiswa…
-                </td>
-              </tr>
+              <AdminTableSkeletonRows rows={6} cols={8} />
             ) : !payload || payload.items.length === 0 ? (
               <tr>
                 <td colSpan={8} data-label="Info" style={{ textAlign: "center", color: "var(--text-muted)" }}>

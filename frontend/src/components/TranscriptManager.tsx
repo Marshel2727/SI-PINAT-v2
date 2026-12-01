@@ -370,7 +370,8 @@ export function TranscriptManager({
           </div>
 
           <div
-            className="table-wrap table-responsive-wrap"
+            key={activeSemester}
+            className="table-wrap table-responsive-wrap tab-panel-stage"
             tabIndex={0}
             role="region"
             aria-label="Tabel input nilai mata kuliah Semester 1 sampai 4"

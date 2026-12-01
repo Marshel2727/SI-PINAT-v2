@@ -331,7 +331,11 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
             </div>
           </header>
 
-          <main className="admin-main">{children}</main>
+          <main className="admin-main">
+            <div key={pathname} className="admin-page-stage">
+              {children}
+            </div>
+          </main>
         </div>
       </div>
     </AdminSessionContext.Provider>

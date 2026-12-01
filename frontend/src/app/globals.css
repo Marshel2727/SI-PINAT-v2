@@ -1762,6 +1762,93 @@ table.data-table tbody tr:nth-child(even) {
   }
 }
 
+@keyframes sipinat-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes sipinat-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sipinat-stem-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sipinat-pulse-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(247, 183, 0, 0.35), 0 0 0 1px var(--navy);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(247, 183, 0, 0.16), 0 0 0 1px var(--navy);
+  }
+}
+
+@keyframes sipinat-timer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes sipinat-drawer-down {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Progress bar & skeleton helpers */
+.test-progress-track {
+  width: 100%;
+  flex-basis: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--periwinkle-soft);
+  overflow: hidden;
+}
+
+.test-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--navy);
+  transition: width 260ms var(--ease-decelerate);
+}
+
+.admin-page-stage {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.admin-skeleton-bar {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e7e5de 25%, #f5f4f0 50%, #e7e5de 75%);
+  background-size: 200% 100%;
+}
+
 /* Declarative entry transitions for modals, menus, dropdowns, tour, and login card */
 .login-concept-card,
 .modal-box,
@@ -1821,7 +1908,9 @@ table.data-table tbody tr:nth-child(even) {
   .btn,
   .login-concept-submit,
   .option-item,
-  .q-num-btn {
+  .q-num-btn,
+  .admin-icon-btn,
+  .admin-nav-link {
     transition:
       background-color var(--dur-fast) var(--ease-emphasized),
       border-color var(--dur-fast) var(--ease-emphasized),
@@ -1837,8 +1926,28 @@ table.data-table tbody tr:nth-child(even) {
     scale: 0.975;
   }
 
+  .admin-icon-btn:active:not(:disabled) {
+    scale: 0.93;
+  }
+
   .spec-option.is-selected .spec-check {
     animation: sipinat-check-pop 220ms var(--ease-spring);
+  }
+
+  .process-line {
+    transition: background-color 280ms ease;
+  }
+
+  .process-step.is-active .process-node {
+    animation: sipinat-pulse-ring 2.2s ease-in-out infinite;
+  }
+
+  .test-timer-urgent {
+    animation: sipinat-timer-pulse 1.5s ease-in-out infinite;
+  }
+
+  .notice {
+    animation: sipinat-panel-in 200ms var(--ease-decelerate) both;
   }
 
   .login-concept-brand {
@@ -1862,14 +1971,201 @@ table.data-table tbody tr:nth-child(even) {
   }
 
   .tab-panel-stage,
-  .fuzzy-stage {
-    animation: sipinat-panel-in 240ms var(--ease-decelerate) both;
+  .fuzzy-stage,
+  .pub-curr-stage,
+  .admin-page-stage {
+    animation: sipinat-panel-in 220ms var(--ease-decelerate) both;
   }
 
   .centroid-dot {
     transform-box: fill-box;
     transform-origin: center;
     animation: sipinat-dot-pop 320ms var(--ease-spring) 140ms both;
+  }
+
+  .sugeno-stem-line {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: sipinat-stem-grow 320ms var(--ease-decelerate) both;
+  }
+
+  .admin-bar-fill {
+    transform-origin: left center;
+    animation: sipinat-bar-grow 420ms var(--ease-decelerate) both;
+  }
+
+  .admin-skeleton-bar {
+    animation: sipinat-shimmer 1.3s ease-in-out infinite;
+  }
+
+  .admin-kpi-grid > .admin-kpi-card {
+    animation: sipinat-fade-up 260ms var(--ease-decelerate) both;
+  }
+
+  .admin-kpi-grid > .admin-kpi-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .admin-kpi-grid > .admin-kpi-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .admin-kpi-grid > .admin-kpi-card:nth-child(4) {
+    animation-delay: 135ms;
+  }
+
+  /* Public Hero Entrance & Interactive Reveals */
+  .pub-hero-copy > *,
+  .pub-hero-panel {
+    animation: sipinat-fade-up 400ms var(--ease-decelerate) both;
+  }
+
+  .pub-hero-copy > :nth-child(2) {
+    animation-delay: 55ms;
+  }
+
+  .pub-hero-copy > :nth-child(3) {
+    animation-delay: 110ms;
+  }
+
+  .pub-hero-copy > :nth-child(4) {
+    animation-delay: 165ms;
+  }
+
+  .pub-hero-panel {
+    animation-delay: 140ms;
+  }
+
+  .pub-metrics-strip > .pub-metric-card {
+    animation: sipinat-fade-up 360ms var(--ease-decelerate) both;
+  }
+
+  .pub-metrics-strip > .pub-metric-card:nth-child(1) {
+    animation-delay: 160ms;
+  }
+
+  .pub-metrics-strip > .pub-metric-card:nth-child(2) {
+    animation-delay: 215ms;
+  }
+
+  .pub-metrics-strip > .pub-metric-card:nth-child(3) {
+    animation-delay: 270ms;
+  }
+
+  .pub-metrics-strip > .pub-metric-card:nth-child(4) {
+    animation-delay: 325ms;
+  }
+
+  .pub-mobile-nav:not([hidden]) {
+    animation: sipinat-drawer-down 200ms var(--ease-decelerate) both;
+  }
+
+  .pub-faq-item[open] .pub-faq-answer {
+    animation: sipinat-panel-in 200ms var(--ease-decelerate) both;
+  }
+
+  /* Scroll-reveal (1x) */
+  .pub-page.has-reveal [data-reveal] {
+    opacity: 0;
+    translate: 0 14px;
+    transition:
+      opacity 420ms var(--ease-decelerate),
+      translate 420ms var(--ease-decelerate);
+  }
+
+  .pub-page.has-reveal [data-reveal].is-visible {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .pub-page.has-reveal .pub-spec-grid > .pub-spec-card,
+  .pub-page.has-reveal .pub-steps-grid > .pub-step-card {
+    opacity: 0;
+    translate: 0 14px;
+    transition:
+      opacity 400ms var(--ease-decelerate),
+      translate 400ms var(--ease-decelerate),
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .pub-page.has-reveal [data-reveal].is-visible > .pub-spec-card,
+  .pub-page.has-reveal [data-reveal].is-visible > .pub-step-card {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .pub-page.has-reveal [data-reveal].is-visible > :nth-child(2) {
+    transition-delay: 70ms;
+  }
+
+  .pub-page.has-reveal [data-reveal].is-visible > :nth-child(3) {
+    transition-delay: 140ms;
+  }
+
+  .pub-page.has-reveal [data-reveal].is-visible > :nth-child(4) {
+    transition-delay: 210ms;
+  }
+
+  /* Mobile Admin Drawer Slide-in & Native <dialog> Transition */
+  @media (max-width: 859px) {
+    .admin-nav {
+      transition:
+        translate 240ms var(--ease-decelerate),
+        opacity 220ms var(--ease-decelerate),
+        overlay 240ms var(--ease-decelerate) allow-discrete,
+        display 240ms var(--ease-decelerate) allow-discrete;
+    }
+
+    .admin-nav::backdrop {
+      transition:
+        opacity 220ms var(--ease-decelerate),
+        overlay 220ms var(--ease-decelerate) allow-discrete,
+        display 220ms var(--ease-decelerate) allow-discrete;
+    }
+
+    @starting-style {
+      .admin-nav:is(:popover-open, .\:popover-open) {
+        translate: -100% 0;
+        opacity: 0.6;
+      }
+
+      .admin-nav:is(:popover-open, .\:popover-open)::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+
+  dialog.admin-dialog {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition:
+      opacity 200ms var(--ease-decelerate),
+      translate 220ms var(--ease-decelerate),
+      scale 220ms var(--ease-decelerate),
+      overlay 220ms var(--ease-decelerate) allow-discrete,
+      display 220ms var(--ease-decelerate) allow-discrete;
+  }
+
+  dialog.admin-dialog::backdrop {
+    opacity: 1;
+    transition:
+      opacity 180ms var(--ease-decelerate),
+      overlay 180ms var(--ease-decelerate) allow-discrete,
+      display 180ms var(--ease-decelerate) allow-discrete;
+  }
+
+  @starting-style {
+    dialog.admin-dialog[open] {
+      opacity: 0;
+      translate: 0 10px;
+      scale: 0.97;
+    }
+
+    dialog.admin-dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   .podium-grid > .podium-card,
@@ -1911,6 +2207,27 @@ table.data-table tbody tr:nth-child(even) {
   .podium-card:hover {
     translate: 0 -3px;
   }
+
+  .pub-spec-card,
+  .pub-step-card,
+  .pub-metric-card,
+  .pub-hero-track-row {
+    transition:
+      translate var(--dur-mid) var(--ease-emphasized),
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .pub-spec-card:hover,
+  .pub-step-card:hover,
+  .pub-metric-card:hover {
+    translate: 0 -3px;
+    box-shadow: 0 12px 26px -14px rgba(1, 30, 96, 0.22);
+  }
+
+  .pub-hero-track-row:hover {
+    translate: 2px 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1945,8 +2262,12 @@ table.data-table tbody tr:nth-child(even) {
   }
 
   .podium-grid > .podium-card,
-  .spec-list > .spec-option {
+  .spec-list > .spec-option,
+  .pub-page.has-reveal [data-reveal],
+  .admin-skeleton-bar {
     animation: none;
+    opacity: 1;
+    translate: none;
   }
 }
 

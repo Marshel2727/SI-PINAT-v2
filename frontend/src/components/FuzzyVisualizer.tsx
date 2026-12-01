@@ -460,6 +460,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
                 <g key={s.code}>
                   <title>{ruleHint}</title>
                   <line
+                    className="sugeno-stem-line"
                     x1={cx}
                     y1={yStem(0)}
                     x2={cx}
@@ -469,6 +470,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
                     strokeLinecap="round"
                   />
                   <circle
+                    className="centroid-dot"
                     cx={cx}
                     cy={cy}
                     r="5"

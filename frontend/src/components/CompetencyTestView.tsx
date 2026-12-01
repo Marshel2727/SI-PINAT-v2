@@ -231,9 +231,19 @@ export function CompetencyTestView({
             Terjawab {answeredCount}/{items.length}
           </span>
         </div>
-        <span className={`badge ${remainingSeconds <= 120 ? "badge-danger" : "badge-gold"}`}>
+        <span
+          className={`badge ${
+            remainingSeconds <= 120 ? "badge-danger test-timer-urgent" : "badge-gold"
+          }`}
+        >
           <Clock size={13} /> Sisa Waktu: {timeText}
         </span>
+        <div className="test-progress-track" aria-hidden="true">
+          <div
+            className="test-progress-fill"
+            style={{ width: `${Math.min(100, (answeredCount / Math.max(1, items.length)) * 100)}%` }}
+          />
+        </div>
       </div>
 
       <div className="test-layout">

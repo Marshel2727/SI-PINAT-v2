@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -75,6 +75,51 @@ const FAQ_ITEMS = [
 
 export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "admin" | null }) {
   const [courses, setCourses] = useState<CourseMaster[]>(COURSES);
+  const [revealReady, setRevealReady] = useState(false);
+  const pageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || typeof IntersectionObserver === "undefined") {
+      root.querySelectorAll("[data-reveal]").forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    setRevealReady(true);
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -32px 0px" }
+    );
+    for (const el of targets) {
+      io.observe(el);
+    }
+
+    const fallbackTimer = window.setTimeout(() => {
+      for (const el of targets) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 1.15) {
+          el.classList.add("is-visible");
+        }
+      }
+    }, 500);
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      io.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,7 +156,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="pub-page">
+    <div ref={pageRef} className={`pub-page${revealReady ? " has-reveal" : ""}`}>
       <PublicNavbar sessionRole={sessionRole} />
 
       <main>
@@ -185,12 +230,12 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Section 1: Specializations */}
         <section id="peminatan" className="pub-section">
           <div className="pub-container">
-            <div className="pub-section-head">
+            <div className="pub-section-head" data-reveal="">
               <span className="eyebrow">Tiga Jalur Peminatan</span>
               <h2 className="pub-section-title">Fokus Keahlian &amp; Mata Kuliah Inti</h2>
             </div>
 
-            <div className="pub-spec-grid">
+            <div className="pub-spec-grid" data-reveal="">
               {SPECIALIZATIONS.map((spec) => {
                 const Icon = SPEC_ICONS[spec.code];
                 const coreCourses = courses.filter(
@@ -238,12 +283,12 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Section 2: Workflow */}
         <section id="alur" className="pub-section pub-section-alt">
           <div className="pub-container">
-            <div className="pub-section-head">
+            <div className="pub-section-head" data-reveal="">
               <span className="eyebrow">Alur Penggunaan</span>
               <h2 className="pub-section-title">Empat Tahap di Workspace Mahasiswa</h2>
             </div>
 
-            <div className="pub-steps-grid">
+            <div className="pub-steps-grid" data-reveal="">
               {WORKFLOW_STEPS.map(({ num, title, desc }) => (
                 <article key={num} className="pub-step-card">
                   <div className="pub-step-num mono">{num}</div>
@@ -258,7 +303,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Section 3: Methodology & Grade Scale */}
         <section id="metode" className="pub-section">
           <div className="pub-container">
-            <div className="pub-section-head">
+            <div className="pub-section-head" data-reveal="">
               <span className="eyebrow">Transparansi Metodologi</span>
               <h2 className="pub-section-title">
                 Metode Fuzzy Sugeno Orde-0 &amp; Konversi Nilai UNM
@@ -268,7 +313,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               </p>
             </div>
 
-            <div className="pub-method-grid">
+            <div className="pub-method-grid" data-reveal="">
               <div className="pub-panel">
                 <h3 className="pub-panel-title">Cara Kerja Fuzzy Sugeno Orde-0</h3>
 
@@ -521,7 +566,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Section 4: Interactive Curriculum Explorer */}
         <section id="kurikulum" className="pub-section pub-section-alt">
           <div className="pub-container">
-            <div className="pub-section-head">
+            <div className="pub-section-head" data-reveal="">
               <span className="eyebrow">Katalog Kurikulum Terbobot</span>
               <h2 className="pub-section-title">
                 {courses.length} Mata Kuliah Semester 1–4 ({totalCredits} SKS)
@@ -534,14 +579,16 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               </p>
             </div>
 
-            <PublicCurriculumExplorer courses={courses} />
+            <div data-reveal="">
+              <PublicCurriculumExplorer courses={courses} />
+            </div>
           </div>
         </section>
 
         {/* Section 5: FAQ */}
         <section id="faq" className="pub-section">
           <div className="pub-container">
-            <div className="pub-faq-layout">
+            <div className="pub-faq-layout" data-reveal="">
               <div className="pub-faq-intro">
                 <span className="eyebrow">Pertanyaan Umum</span>
                 <h2 className="pub-section-title">Ketentuan &amp; Informasi Penggunaan</h2>
@@ -589,7 +636,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
         {/* Pre-footer CTA */}
         <section className="pub-section pub-section-alt pub-cta-band">
           <div className="pub-container">
-            <div className="pub-cta-box">
+            <div className="pub-cta-box" data-reveal="">
               <div>
                 <h2 className="pub-cta-title">
                   {sessionRole === "student"

@@ -13,6 +13,7 @@ import {
   workflowStatusLabel,
 } from "@/lib/adminApi";
 import type { AdminDashboardPayload } from "@/lib/adminTypes";
+import { AdminDashboardSkeleton } from "@/components/AdminSkeleton";
 
 export default function AdminDashboardPage() {
   const tableHeadingId = useId();
@@ -40,11 +41,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   if (loading && !data) {
-    return (
-      <div className="admin-card">
-        <span style={{ color: "var(--text-muted)" }}>Memuat ringkasan asesmen…</span>
-      </div>
-    );
+    return <AdminDashboardSkeleton />;
   }
 
   if (errorMsg && !data) {

@@ -14,6 +14,7 @@ import {
 import type { AdminStudentAssessmentPayload } from "@/lib/adminTypes";
 import { COURSE_BY_CODE, SPECIALIZATION_MAP, type SpecializationCode } from "@/lib/curriculum";
 import { TestAttemptsTable } from "@/components/TestAttemptsTable";
+import { AdminCardSkeleton } from "@/components/AdminSkeleton";
 
 const FuzzyVisualizer = dynamic(() =>
   import("@/components/FuzzyVisualizer").then((m) => m.FuzzyVisualizer)
@@ -78,11 +79,7 @@ export default function AdminStudentDetailPage({
   }, [data, gradeQuery]);
 
   if (loading) {
-    return (
-      <div className="admin-card">
-        <span style={{ color: "var(--text-muted)" }}>Memuat detail asesmen…</span>
-      </div>
-    );
+    return <AdminCardSkeleton rows={5} />;
   }
 
   if (errorMsg || !data) {
@@ -180,6 +177,7 @@ export default function AdminStudentDetailPage({
         </button>
       </div>
 
+      <div key={tab} className="tab-panel-stage" style={{ display: "grid", gap: 14 }}>
       {tab === "profil" && (
         <div className="grid-2">
           <section className="admin-card" style={{ display: "grid", gap: 8, alignContent: "start" }}>
@@ -527,6 +525,7 @@ export default function AdminStudentDetailPage({
           )}
         </div>
       )}
+      </div>
     </>
   );
 }

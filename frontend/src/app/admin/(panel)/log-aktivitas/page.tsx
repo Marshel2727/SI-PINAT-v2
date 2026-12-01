@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { adminFetch, AdminApiError, formatAdminDate } from "@/lib/adminApi";
 import type { AdminAuditLogItem } from "@/lib/adminTypes";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 
 export default function AdminAuditLogsPage() {
   const tableHeadingId = useId();
@@ -104,11 +105,7 @@ export default function AdminAuditLogsPage() {
           </thead>
           <tbody>
             {loading && items.length === 0 ? (
-              <tr>
-                <td colSpan={6} data-label="Info" style={{ textAlign: "center", color: "var(--text-muted)" }}>
-                  Memuat log aktivitas…
-                </td>
-              </tr>
+              <AdminTableSkeletonRows rows={6} cols={6} />
             ) : filteredItems.length === 0 ? (
               <tr>
                 <td colSpan={6} data-label="Info" style={{ textAlign: "center", color: "var(--text-muted)" }}>
