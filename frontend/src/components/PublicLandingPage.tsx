@@ -77,6 +77,44 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
   const [courses, setCourses] = useState<CourseMaster[]>(COURSES);
   const [revealReady, setRevealReady] = useState(false);
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const bar = progressBarRef.current;
+    if (!bar) return;
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress =
+        docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      bar.style.setProperty("--scroll-progress", progress.toFixed(4));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     const root = pageRef.current;
@@ -157,6 +195,9 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
 
   return (
     <div ref={pageRef} className={`pub-page${revealReady ? " has-reveal" : ""}`}>
+      <div className="pub-scroll-progress" aria-hidden="true">
+        <div ref={progressBarRef} className="pub-scroll-progress-bar" />
+      </div>
       <PublicNavbar sessionRole={sessionRole} />
 
       <main>
@@ -438,18 +479,24 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
 
                     {/* Membership curves */}
                     <polyline
+                      className="pub-svg-curve pub-svg-curve-1"
+                      pathLength={100}
                       fill="none"
                       stroke="#A8202A"
                       strokeWidth="2.2"
                       points="34,20 189,124"
                     />
                     <polyline
+                      className="pub-svg-curve pub-svg-curve-2"
+                      pathLength={100}
                       fill="none"
                       stroke="#6A7FC0"
                       strokeWidth="2.2"
                       points="34,124 189,20 344,124"
                     />
                     <polyline
+                      className="pub-svg-curve pub-svg-curve-3"
+                      pathLength={100}
                       fill="none"
                       stroke="#011E60"
                       strokeWidth="2.2"

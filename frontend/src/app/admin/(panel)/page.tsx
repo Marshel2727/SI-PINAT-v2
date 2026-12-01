@@ -13,6 +13,7 @@ import {
   workflowStatusLabel,
 } from "@/lib/adminApi";
 import type { AdminDashboardPayload } from "@/lib/adminTypes";
+import { CountUpNumber } from "@/lib/useCountUp";
 import { AdminDashboardSkeleton } from "@/components/AdminSkeleton";
 
 export default function AdminDashboardPage() {
@@ -95,17 +96,23 @@ export default function AdminDashboardPage() {
       <section className="admin-kpi-grid" aria-label="Ringkasan KPI">
         <article className="admin-kpi-card">
           <span className="admin-kpi-label">Total Mahasiswa</span>
-          <strong className="admin-kpi-value mono">{summary.totalStudents}</strong>
+          <strong className="admin-kpi-value mono">
+            <CountUpNumber value={summary.totalStudents} durationMs={560} />
+          </strong>
           <span className="admin-kpi-meta">TEKOM: {summary.tekomStudents}</span>
         </article>
         <article className="admin-kpi-card">
           <span className="admin-kpi-label">Asesmen Selesai</span>
-          <strong className="admin-kpi-value mono">{summary.completedCount}</strong>
+          <strong className="admin-kpi-value mono">
+            <CountUpNumber value={summary.completedCount} durationMs={560} />
+          </strong>
           <span className="admin-kpi-meta">{completedPct}% dari total</span>
         </article>
         <article className="admin-kpi-card">
           <span className="admin-kpi-label">Dalam Proses</span>
-          <strong className="admin-kpi-value mono">{summary.inProgressCount}</strong>
+          <strong className="admin-kpi-value mono">
+            <CountUpNumber value={summary.inProgressCount} durationMs={560} />
+          </strong>
           <span className="admin-kpi-meta">Belum mulai: {summary.notStartedCount}</span>
         </article>
         <article className="admin-kpi-card">
@@ -124,7 +131,7 @@ export default function AdminDashboardPage() {
         <section className="admin-card">
           <h2 className="admin-card-title">Distribusi Rekomendasi Utama</h2>
           <div style={{ display: "grid", gap: 12 }}>
-            {topDistribution.map((track) => (
+            {topDistribution.map((track, idx) => (
               <div key={track.code} style={{ display: "grid", gap: 5 }}>
                 <div
                   style={{
@@ -149,6 +156,7 @@ export default function AdminDashboardPage() {
                     className="admin-bar-fill"
                     style={{
                       width: `${Math.min(100, Math.max(0, track.percentage))}%`,
+                      animationDelay: `${idx * 110}ms`,
                       background:
                         track.code === "ES-01"
                           ? "var(--navy)"

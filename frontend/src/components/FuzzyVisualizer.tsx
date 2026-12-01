@@ -213,6 +213,8 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
 
             {/* Rendah [0, 0, 50] */}
             <polyline
+              className="fuzzy-curve-draw fuzzy-curve-1"
+              pathLength={100}
               fill="none"
               stroke="#A8202A"
               strokeWidth="2"
@@ -220,6 +222,8 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             />
             {/* Sedang [0, 50, 100] */}
             <polyline
+              className="fuzzy-curve-draw fuzzy-curve-2"
+              pathLength={100}
               fill="none"
               stroke="#6A7FC0"
               strokeWidth="2"
@@ -227,6 +231,8 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             />
             {/* Tinggi [50, 100, 100] */}
             <polyline
+              className="fuzzy-curve-draw fuzzy-curve-3"
+              pathLength={100}
               fill="none"
               stroke="#011E60"
               strokeWidth="2"
@@ -235,6 +241,8 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
 
             {/* Crisp Marker: Akademik */}
             <line
+              className="fuzzy-marker-drop"
+              style={{ animationDelay: "260ms" }}
               x1={rawAcadX}
               y1={PAD_T - 3}
               x2={rawAcadX}
@@ -245,6 +253,8 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             />
             {/* Crisp Marker: Tes */}
             <line
+              className="fuzzy-marker-drop"
+              style={{ animationDelay: "340ms" }}
               x1={rawCompX}
               y1={PAD_T - 3}
               x2={rawCompX}
@@ -259,6 +269,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             {acadDots.map((mu, idx) => (
               <circle
                 key={`adot-${idx}`}
+                className="fuzzy-dot-pop"
                 cx={rawAcadX}
                 cy={yPos(mu)}
                 r="3.2"
@@ -270,6 +281,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             {compDots.map((mu, idx) => (
               <circle
                 key={`cdot-${idx}`}
+                className="fuzzy-dot-pop"
                 cx={rawCompX}
                 cy={yPos(mu)}
                 r="3.2"
@@ -368,6 +380,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
 
             {/* Bold Gold Weighted Average Z* Line, Dot & Adaptive Pill */}
             <line
+              className="sugeno-z-line"
               x1={zStarX}
               y1={30}
               x2={zStarX}
@@ -377,6 +390,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
             />
             <circle
               className="centroid-dot"
+              style={{ animationDelay: "580ms" }}
               cx={zStarX}
               cy={yStem(0)}
               r="4.2"
@@ -384,27 +398,29 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
               stroke="#011E60"
               strokeWidth="1.5"
             />
-            <rect
-              x={zBadgeCx - zBadgeW / 2}
-              y={16}
-              width={zBadgeW}
-              height="14"
-              rx="3"
-              fill="#C88B00"
-            />
-            <text
-              x={zBadgeCx}
-              y={26}
-              textAnchor="middle"
-              fontSize="8.5"
-              fontWeight="700"
-              fill="#FFFFFF"
-            >
-              Z* = {fmtId(trace.suitabilityScore)}%
-            </text>
+            <g className="sugeno-z-pill">
+              <rect
+                x={zBadgeCx - zBadgeW / 2}
+                y={16}
+                width={zBadgeW}
+                height="14"
+                rx="3"
+                fill="#C88B00"
+              />
+              <text
+                x={zBadgeCx}
+                y={26}
+                textAnchor="middle"
+                fontSize="8.5"
+                fontWeight="700"
+                fill="#FFFFFF"
+              >
+                Z* = {fmtId(trace.suitabilityScore)}%
+              </text>
+            </g>
 
             {/* Singleton Stems & Caps */}
-            {singletons.map((s) => {
+            {singletons.map((s, sIdx) => {
               const cx = xPos(s.z);
               const cy = yStem(s.alphaSum);
               if (s.alphaSum <= 0) {
@@ -461,6 +477,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
                   <title>{ruleHint}</title>
                   <line
                     className="sugeno-stem-line"
+                    style={{ animationDelay: `${100 + sIdx * 85}ms` }}
                     x1={cx}
                     y1={yStem(0)}
                     x2={cx}
@@ -471,6 +488,7 @@ export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
                   />
                   <circle
                     className="centroid-dot"
+                    style={{ animationDelay: `${260 + sIdx * 85}ms` }}
                     cx={cx}
                     cy={cy}
                     r="5"

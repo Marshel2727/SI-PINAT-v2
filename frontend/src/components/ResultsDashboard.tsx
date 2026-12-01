@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { COURSES, GRADE_MAP, SPECIALIZATION_MAP, type SpecializationCode } from "@/lib/curriculum";
 import type { StudentDashboardPayload } from "@/lib/types";
+import { CountUpNumber } from "@/lib/useCountUp";
 import { PrintableLetter } from "./PrintableLetter";
 import { TestAttemptsTable } from "./TestAttemptsTable";
 import { TranscriptManager } from "./TranscriptManager";
@@ -253,7 +254,12 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 <div className="mono" style={{ fontSize: 14, color: "#DCE4F7" }}>
                   Nilai Kesesuaian:{" "}
                   <strong style={{ color: "var(--gold)", fontSize: 18 }}>
-                    {topRecs[0]?.suitabilityScore.toFixed(2)}%
+                    <CountUpNumber
+                      value={topRecs[0]?.suitabilityScore ?? 0}
+                      decimals={2}
+                      durationMs={720}
+                      suffix="%"
+                    />
                   </strong>
                 </div>
               </div>
@@ -372,7 +378,12 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                               className="mono"
                               style={{ color: isFirst ? "var(--gold)" : "var(--navy)" }}
                             >
-                              {rec.suitabilityScore.toFixed(2)}%
+                              <CountUpNumber
+                                value={rec.suitabilityScore}
+                                decimals={2}
+                                durationMs={650 + idx * 90}
+                                suffix="%"
+                              />
                             </strong>
                           </div>
                         </div>
