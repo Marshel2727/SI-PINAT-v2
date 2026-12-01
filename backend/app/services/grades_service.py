@@ -38,7 +38,7 @@ def save_preference(db: Session, student_id: int, preferred_code: str) -> dict[s
         raise AppError(400, "Kode jalur peminatan tidak valid.")
 
     student = _lock_student(db, student_id)
-    if student.test_locked and student.workflow_status == "COMPLETED":
+    if (student.test_attempt_count > 0 or student.test_locked) and student.workflow_status == "COMPLETED":
         raise AppError(
             409,
             "Asesmen sudah selesai sehingga pilihan peminatan awal terkunci.",
@@ -97,7 +97,11 @@ def save_grades_and_maybe_recalculate(
         else student.preferred_specialization_code
     )
 
-    if student.test_locked and next_preference is None:
+    has_completed_test = (
+        student.test_attempt_count > 0 or student.test_locked
+    ) and student.workflow_status != "TESTING"
+
+    if has_completed_test and next_preference is None:
         raise AppError(
             422,
             "Silakan pilih peminatan awal terlebih dahulu sebelum menghitung ulang rekomendasi.",
@@ -120,7 +124,7 @@ def save_grades_and_maybe_recalculate(
         )
         grades_by_course_code[course_code] = conv.normalized
 
-    if student.test_locked:
+    if has_completed_test:
         score_rows = db.execute(
             select(StudentTestScore).where(StudentTestScore.student_id == student.id)
         ).scalars().all()

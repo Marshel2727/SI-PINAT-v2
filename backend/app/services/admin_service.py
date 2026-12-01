@@ -33,6 +33,7 @@ from app.db.models import (
     StudentGrade,
     StudentRecommendation,
     StudentSession,
+    StudentTestAttempt,
     StudentTestItem,
     StudentTestScore,
 )
@@ -294,6 +295,8 @@ def _build_student_list_items(db: Session, students: list[Student]) -> list[dict
                 "semester": student.semester,
                 "workflowStatus": student.workflow_status,
                 "testLocked": bool(student.test_locked),
+                "testAttemptCount": int(student.test_attempt_count),
+                "maxTestAttempts": 3,
                 "preferredSpecializationCode": student.preferred_specialization_code,
                 "topSpecializationCode": top_code,
                 "topSpecializationName": top_name,
@@ -580,6 +583,7 @@ def reset_student_test(
         raise AppError(404, "Data mahasiswa tidak ditemukan.")
 
     db.execute(delete(StudentTestItem).where(StudentTestItem.student_id == student.id))
+    db.execute(delete(StudentTestAttempt).where(StudentTestAttempt.student_id == student.id))
     db.execute(delete(StudentTestScore).where(StudentTestScore.student_id == student.id))
     db.execute(
         delete(StudentRecommendation).where(StudentRecommendation.student_id == student.id)
@@ -594,6 +598,7 @@ def reset_student_test(
     has_all_grades = len(active_codes) > 0 and len(grade_codes & active_codes) >= len(active_codes)
 
     student.test_locked = False
+    student.test_attempt_count = 0
     student.test_started_at = None
     student.test_completed_at = None
     student.last_calculated_at = None
@@ -688,6 +693,7 @@ def get_student_assessment(db: Session, student_id: int) -> dict[str, Any]:
         "grades": enriched_grades,
         "testItems": test_items,
         "lockedTestScores": me_payload["lockedTestScores"],
+        "testAttempts": me_payload["testAttempts"],
         "recommendations": me_payload["recommendations"],
         "preferenceComparison": me_payload["preferenceComparison"],
     }

@@ -9,12 +9,14 @@ import {
   Eye,
   Lock,
   Printer,
+  RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
 import { COURSES, GRADE_MAP, SPECIALIZATION_MAP, type SpecializationCode } from "@/lib/curriculum";
 import type { StudentDashboardPayload } from "@/lib/types";
 import { PrintableLetter } from "./PrintableLetter";
+import { TestAttemptsTable } from "./TestAttemptsTable";
 import { TranscriptManager } from "./TranscriptManager";
 
 const FuzzyVisualizer = dynamic(() =>
@@ -34,9 +36,17 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [retakeConfirmOpen, setRetakeConfirmOpen] = useState(false);
+  const [retaking, setRetaking] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
-  const { student, recommendations, grades, preferenceComparison } = data;
+  const { student, recommendations, grades, lockedTestScores, preferenceComparison } = data;
+  const testAttempts = data.testAttempts ?? [];
+  const attemptCount = student.testAttemptCount ?? (student.testLocked ? 3 : 1);
+  const maxAttempts = student.maxTestAttempts ?? 3;
+  const remainingAttempts = Math.max(0, maxAttempts - attemptCount);
+  const canRetake = !student.testLocked && remainingAttempts > 0;
   const activeCourses = data.courses && data.courses.length > 0 ? data.courses : COURSES;
   const topRecs = recommendations.filter((r) => r.rankPosition === 1);
   const activeTraceRec =
@@ -75,6 +85,28 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
     }
   }
 
+  async function handleRetakeTest() {
+    setRetaking(true);
+    setErrorNotice(null);
+    try {
+      const res = await fetch("/api/test/retake", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setErrorNotice(json.error || "Gagal memulai ulang tes kompetensi.");
+        setRetakeConfirmOpen(false);
+        return;
+      }
+      setRetakeConfirmOpen(false);
+      await onRefresh();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setErrorNotice("Gagal menghubungi server saat memulai tes ulang.");
+      setRetakeConfirmOpen(false);
+    } finally {
+      setRetaking(false);
+    }
+  }
+
   return (
     <>
       <div className="no-print" style={{ display: "grid", gap: 18 }}>
@@ -91,18 +123,28 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 {student.className || "-"}
               </p>
             </div>
-            <span className="badge badge-gold">
-              <Lock size={13} /> Tes Selesai
+            <span className={student.testLocked ? "badge badge-gold" : "badge"}>
+              <Lock size={13} />{" "}
+              {student.testLocked
+                ? `Tes Terkunci (${attemptCount}/${maxAttempts})`
+                : `Percobaan ${attemptCount}/${maxAttempts}`}
             </span>
           </div>
 
           <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text-muted)" }}>
-            Tes kompetensi sudah selesai dan skor tersimpan. Anda dapat melihat detail perhitungan, memperbaiki nilai mata kuliah, atau mengunduh surat rekomendasi PA.
+            {canRetake
+              ? `Percobaan #${attemptCount} selesai. Anda masih memiliki sisa ${remainingAttempts}× kesempatan mengulang tes; skor tes akhir dihitung dari rata-rata seluruh percobaan.`
+              : `Seluruh ${maxAttempts} kesempatan tes telah selesai dan terkunci permanen. Nilai akhir memakai rata-rata dari ${attemptCount} percobaan.`}
           </p>
 
           {statusNotice && (
             <div className="notice notice-success" style={{ marginBottom: 14 }}>
               {statusNotice}
+            </div>
+          )}
+          {errorNotice && (
+            <div className="notice notice-danger" style={{ marginBottom: 14 }}>
+              {errorNotice}
             </div>
           )}
 
@@ -158,6 +200,15 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               >
                 <Printer size={14} /> Cetak Surat
               </button>
+              {canRetake && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setRetakeConfirmOpen(true)}
+                >
+                  <RotateCcw size={14} /> Ulangi Tes (Sisa {remainingAttempts}×)
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -331,12 +382,30 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 </div>
               );
             })()}
+
+            {testAttempts.length > 0 && (
+              <section className="card card-accent-top" style={{ display: "grid", gap: 10 }}>
+                <div className="section-header" style={{ marginBottom: 0 }}>
+                  <div>
+                    <span className="eyebrow">RIWAYAT SKOR TES KOMPETENSI</span>
+                    <h3 style={{ margin: 0, fontSize: 16, color: "var(--navy)" }}>
+                      Rekap Percobaan ({attemptCount}/{maxAttempts}) &amp; Rata-Rata Aktif
+                    </h3>
+                  </div>
+                </div>
+                <TestAttemptsTable
+                  attempts={testAttempts}
+                  averagedScores={lockedTestScores}
+                  variant="student"
+                />
+              </section>
+            )}
           </>
         )}
 
         {viewMode === "trace" && activeTraceRec && (
-          <section className="card card-accent-top">
-            <div className="section-header">
+          <section className="card card-accent-top" style={{ display: "grid", gap: 16 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
               <div>
                 <span className="eyebrow">TRANSPARANSI METODE SUGENO ORDE-0</span>
                 <h3 style={{ margin: 0, color: "var(--navy)" }}>
@@ -360,7 +429,18 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 ))}
               </div>
             </div>
-            <FuzzyVisualizer title={activeTraceRec.specializationName} trace={activeTraceRec.trace} />
+            {testAttempts.length > 0 && (
+              <TestAttemptsTable
+                attempts={testAttempts}
+                averagedScores={lockedTestScores}
+                variant="student"
+              />
+            )}
+            <FuzzyVisualizer
+              title={activeTraceRec.specializationName}
+              trace={activeTraceRec.trace}
+              attemptCount={attemptCount}
+            />
           </section>
         )}
 
@@ -442,7 +522,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               Daftar nilai mata kuliah, peminatan awal, dan hasil rekomendasi akan dikosongkan supaya bisa diisi ulang.
             </p>
             <div className="notice notice-gold" style={{ marginBottom: 16 }}>
-              Skor tes kompetensi tetap tersimpan dan tes tidak dapat dikerjakan ulang.
+              Riwayat skor dan kuota percobaan tes kompetensi ({attemptCount}/{maxAttempts}) tetap tersimpan.
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
               <button
@@ -460,6 +540,48 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 onClick={() => void handleResetHistory()}
               >
                 {deleting ? "Menghapus…" : "Ya, Hapus Nilai"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Ulangi Tes */}
+      {retakeConfirmOpen && (
+        <div className="modal-backdrop no-print">
+          <div className="modal-box" style={{ maxWidth: 480 }}>
+            <span className="eyebrow">
+              ULANGI TES KOMPETENSI (PERCOBAAN {attemptCount + 1}/{maxAttempts})
+            </span>
+            <h3 style={{ margin: "0 0 8px", color: "var(--navy)", fontSize: 18 }}>
+              Mulai Percobaan Tes ke-{attemptCount + 1}?
+            </h3>
+            <p style={{ fontSize: 13.5, color: "var(--text-muted)", marginBottom: 12 }}>
+              Soal dan urutan opsi akan diacak ulang dengan batas waktu <strong>15 menit</strong>.
+              Skor akhir tes yang masuk ke Fuzzy Sugeno Orde-0 merupakan{" "}
+              <strong>rata-rata</strong> dari semua percobaan yang selesai.
+            </p>
+            <div className="notice notice-gold" style={{ marginBottom: 16 }}>
+              {attemptCount + 1 >= maxAttempts
+                ? "Ini adalah kesempatan terakhir Anda (3/3). Setelah selesai, tes akan terkunci permanen."
+                : `Sisa kesempatan setelah percobaan ini: ${remainingAttempts - 1}×.`}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={retaking}
+                onClick={() => setRetakeConfirmOpen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={retaking}
+                onClick={() => void handleRetakeTest()}
+              >
+                {retaking ? "Menyiapkan Soal…" : `Ya, Mulai Percobaan #${attemptCount + 1}`}
               </button>
             </div>
           </div>

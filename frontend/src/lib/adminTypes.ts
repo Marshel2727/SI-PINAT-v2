@@ -1,5 +1,10 @@
 import type { SpecializationCode } from "./curriculum";
-import type { LockedScoreItem, RecommendationItem, StudentProfile } from "./types";
+import type {
+  LockedScoreItem,
+  RecommendationItem,
+  StudentProfile,
+  TestAttemptSummary,
+} from "./types";
 
 export interface AdminProfile {
   id: number;
@@ -23,6 +28,8 @@ export interface AdminStudentListItem {
   semester: number;
   workflowStatus: AdminWorkflowStatus;
   testLocked: boolean;
+  testAttemptCount?: number;
+  maxTestAttempts?: number;
   preferredSpecializationCode: SpecializationCode | null;
   topSpecializationCode: SpecializationCode | null;
   topSpecializationName: string | null;
@@ -122,6 +129,7 @@ export interface AdminStudentAssessmentPayload {
   grades: AdminStudentGradeItem[];
   testItems: AdminStudentTestItem[];
   lockedTestScores: LockedScoreItem[];
+  testAttempts?: TestAttemptSummary[];
   recommendations: RecommendationItem[];
   preferenceComparison: AdminPreferenceComparison | null;
 }

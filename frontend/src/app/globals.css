@@ -1617,6 +1617,14 @@ table.data-table tbody tr:nth-child(even) {
   --label-6: "Status";
 }
 
+.table-test-attempts {
+  --label-1: "Percobaan";
+  --label-2: "ES-01";
+  --label-3: "SC-02";
+  --label-4: "JDF-03";
+  --label-5: "Waktu Selesai";
+}
+
 @container (width < 600px) {
   .table-responsive-wrap {
     border: none;

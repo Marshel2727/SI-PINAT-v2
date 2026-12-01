@@ -41,7 +41,7 @@ const WORKFLOW_STEPS = [
   {
     num: "03",
     title: "Tes Kompetensi 30 Soal",
-    desc: "Kerjakan 30 soal objektif (10 soal per jalur). Tes hanya dapat dikirimkan 1 kali dan langsung terkunci.",
+    desc: "Kerjakan 30 soal objektif (maksimal 3× percobaan); skor kompetensi dihitung dari nilai rata-rata.",
   },
   {
     num: "04",
@@ -60,8 +60,8 @@ const FAQ_ITEMS = [
     a: "Pilihan peminatan awal berfungsi sebagai pembanding atau cek keselarasan minat pribadi Anda terhadap hasil objektif sistem pada dashboard. Pilihan ini tidak memengaruhi bobot maupun skor akhir perhitungan Fuzzy Sugeno Orde-0.",
   },
   {
-    q: "Mengapa tes kompetensi hanya dapat dikerjakan 1 kali?",
-    a: "Pembatasan 1 kali pengerjaan menjaga objektivitas pengukuran kemampuan dasar di ketiga bidang peminatan (10 soal per jalur dari total 30 soal), sehingga skor kompetensi mencerminkan penguasaan materi secara autentik.",
+    q: "Berapa kali tes kompetensi dapat dikerjakan dan bagaimana perhitungannya?",
+    a: "Mahasiswa dapat mengerjakan tes kompetensi maksimal 3 kali (10 soal per jalur dari total 30 soal per sesi). Hasil percobaan ke-1 langsung tampil, dan jika mengulang hingga ke-2 atau ke-3, sistem menghitung rata-rata skor dari seluruh percobaan sebelum mengunci tes secara permanen.",
   },
   {
     q: "Apakah hasil rekomendasi SI-PINAT bersifat mengikat?",
@@ -172,7 +172,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               </div>
               <div className="pub-metric-card">
                 <div className="pub-metric-value mono">30 Soal</div>
-                <div className="pub-metric-label">Tes Kompetensi 1×</div>
+                <div className="pub-metric-label">Tes Kompetensi Maks. 3×</div>
               </div>
               <div className="pub-metric-card">
                 <div className="pub-metric-value">Sugeno Orde-0</div>
@@ -555,7 +555,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     </li>
                     <li>
                       <CheckCircle2 size={15} aria-hidden="true" />
-                      <span>Tes 30 soal hanya 1×; nilai transkrip tetap bisa diperbaiki</span>
+                      <span>Tes 30 soal maks. 3× (rata-rata); nilai transkrip bisa diperbaiki</span>
                     </li>
                     <li>
                       <CheckCircle2 size={15} aria-hidden="true" />

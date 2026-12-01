@@ -26,6 +26,7 @@ from app.db.models import (
     StudentGrade,
     StudentRecommendation,
     StudentSession,
+    StudentTestAttempt,
     StudentTestScore,
 )
 from app.domain.curriculum import SPECIALIZATION_MAP
@@ -34,6 +35,7 @@ from app.services.course_service import list_course_masters, serialize_course_ma
 from app.services.question_service import compute_test_packet_size
 
 _SPEC_ORDER = {"ES-01": 0, "SC-02": 1, "JDF-03": 2}
+_MAX_TEST_ATTEMPTS = 3
 _NIM_PATTERN = re.compile(r"^[0-9]{8,20}$")
 _REGISTER_RATE_KEY = "__register__"
 
@@ -57,6 +59,8 @@ def serialize_student_profile(student: Student) -> dict[str, Any]:
         "preferredSpecializationCode": student.preferred_specialization_code,
         "workflowStatus": student.workflow_status,
         "testLocked": bool(student.test_locked),
+        "testAttemptCount": int(student.test_attempt_count),
+        "maxTestAttempts": _MAX_TEST_ATTEMPTS,
         "testCompletedAt": _to_iso_utc(student.test_completed_at),
         "lastCalculatedAt": _to_iso_utc(student.last_calculated_at),
     }
@@ -228,6 +232,35 @@ def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
         key=lambda s: _SPEC_ORDER.get(s.specialization_code, 99),
     )
 
+    attempt_rows = db.execute(
+        select(StudentTestAttempt)
+        .where(StudentTestAttempt.student_id == student.id)
+        .order_by(StudentTestAttempt.attempt_number.asc())
+    ).scalars().all()
+
+    test_attempts = [
+        {
+            "attemptNumber": int(att.attempt_number),
+            "scores": {
+                "ES-01": float(round_dec(att.es_score, 2)),
+                "SC-02": float(round_dec(att.sc_score, 2)),
+                "JDF-03": float(round_dec(att.jdf_score, 2)),
+            },
+            "correctCounts": {
+                "ES-01": int(att.es_correct),
+                "SC-02": int(att.sc_correct),
+                "JDF-03": int(att.jdf_correct),
+            },
+            "totalQuestions": {
+                "ES-01": int(att.es_total),
+                "SC-02": int(att.sc_total),
+                "JDF-03": int(att.jdf_total),
+            },
+            "completedAt": _to_iso_utc(att.completed_at),
+        }
+        for att in attempt_rows
+    ]
+
     rec_rows = db.execute(
         select(StudentRecommendation)
         .where(StudentRecommendation.student_id == student.id)
@@ -298,6 +331,7 @@ def get_me_payload(db: Session, student: Student) -> dict[str, Any]:
         "activeQuestionCount": compute_test_packet_size(db),
         "grades": grades,
         "lockedTestScores": locked_test_scores,
+        "testAttempts": test_attempts,
         "recommendations": recommendations,
         "preferenceComparison": preference_comparison,
     }

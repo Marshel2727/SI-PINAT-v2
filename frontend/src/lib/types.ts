@@ -86,8 +86,18 @@ export interface StudentProfile {
   preferredSpecializationCode: SpecializationCode | null;
   workflowStatus: "NOT_STARTED" | "GRADES_READY" | "TESTING" | "COMPLETED";
   testLocked: boolean;
+  testAttemptCount?: number;
+  maxTestAttempts?: number;
   testCompletedAt: string | null;
   lastCalculatedAt: string | null;
+}
+
+export interface TestAttemptSummary {
+  attemptNumber: number;
+  scores: Record<SpecializationCode, number>;
+  correctCounts: Record<SpecializationCode, number>;
+  totalQuestions: Record<SpecializationCode, number>;
+  completedAt: string | null;
 }
 
 export interface GradeItem {
@@ -123,6 +133,7 @@ export interface StudentDashboardPayload {
   activeQuestionCount?: number;
   grades: GradeItem[];
   lockedTestScores: LockedScoreItem[];
+  testAttempts?: TestAttemptSummary[];
   recommendations: RecommendationItem[];
   preferenceComparison: {
     preferredCode: SpecializationCode;

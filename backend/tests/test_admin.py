@@ -312,9 +312,11 @@ def test_admin_dashboard_assessment_xlsx_export_and_reset_test(
     assert assess_res.status_code == 200
     assess = assess_res.json()["data"]
     assert assess["student"]["id"] == student.id
+    assert assess["student"]["testAttemptCount"] == 1
     assert len(assess["grades"]) == 32
     assert len(assess["testItems"]) == 30
     assert len(assess["lockedTestScores"]) == 3
+    assert len(assess["testAttempts"]) == 1
     assert len(assess["recommendations"]) == 3
     assert assess["preferenceComparison"]["status"] in ("SANGAT_SESUAI", "EVALUASI_MINAT")
 
@@ -338,6 +340,7 @@ def test_admin_dashboard_assessment_xlsx_export_and_reset_test(
     assert reset_test_res.status_code == 200
     reset_student = reset_test_res.json()["data"]["student"]
     assert reset_student["testLocked"] is False
+    assert reset_student["testAttemptCount"] == 0
     assert reset_student["workflowStatus"] == "GRADES_READY"
     assert reset_student["gradesCount"] == 32
     assert reset_student["lastCalculatedAt"] is None
@@ -345,6 +348,7 @@ def test_admin_dashboard_assessment_xlsx_export_and_reset_test(
     assess_after = client.get(f"/api/admin/students/{student.id}/assessment").json()["data"]
     assert assess_after["testItems"] == []
     assert assess_after["lockedTestScores"] == []
+    assert assess_after["testAttempts"] == []
     assert assess_after["recommendations"] == []
 
     # If student has no grades, reset-test sets workflowStatus to NOT_STARTED

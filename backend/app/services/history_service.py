@@ -32,4 +32,5 @@ def reset_history_keep_locked_test(db: Session, student_id: int) -> dict[str, An
     return {
         "reset": True,
         "testLocked": bool(student.test_locked),
+        "testAttemptCount": int(student.test_attempt_count),
     }

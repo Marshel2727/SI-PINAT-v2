@@ -411,9 +411,16 @@ export default function AdminStudentsPage() {
                     {s.prodi} {s.className ? `(${s.className})` : ""}
                   </td>
                   <td data-label="Status">
-                    <span className={workflowStatusBadgeClass(s.workflowStatus)}>
-                      {workflowStatusLabel(s.workflowStatus)}
-                    </span>
+                    <div style={{ display: "inline-grid", gap: 3, justifyItems: "start" }}>
+                      <span className={workflowStatusBadgeClass(s.workflowStatus)}>
+                        {workflowStatusLabel(s.workflowStatus)}
+                      </span>
+                      {(s.testAttemptCount ?? 0) > 0 && (
+                        <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          Tes {s.testAttemptCount}/{s.maxTestAttempts ?? 3}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td data-label="Nilai" className="mono">
                     {s.gradesCount}/32
@@ -818,10 +825,11 @@ export default function AdminStudentsPage() {
         {dialog.kind === "reset-test" && (
           <>
             <p style={{ margin: 0, fontSize: 13 }}>
-              Jawaban tes dan skor terkunci milik{" "}
+              Jawaban, riwayat percobaan ({dialog.student.testAttemptCount ?? 0}/
+              {dialog.student.maxTestAttempts ?? 3}), dan skor tes milik{" "}
               <strong>{dialog.student.fullName}</strong> (
-              <span className="mono">{dialog.student.nim}</span>) akan dihapus sehingga mahasiswa
-              dapat mengulang tes.
+              <span className="mono">{dialog.student.nim}</span>) akan dihapus dan kuota tes
+              direset ke <span className="mono">0/3</span>.
             </p>
             {dialogError && <div className="notice notice-danger">{dialogError}</div>}
             <div className="admin-dialog-actions">

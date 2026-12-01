@@ -56,6 +56,9 @@ class Student(Base):
     test_locked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("0")
     )
+    test_attempt_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     test_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     test_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_calculated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -76,6 +79,9 @@ class Student(Base):
         back_populates="student", cascade="all, delete-orphan"
     )
     test_scores: Mapped[list["StudentTestScore"]] = relationship(
+        back_populates="student", cascade="all, delete-orphan"
+    )
+    test_attempts: Mapped[list["StudentTestAttempt"]] = relationship(
         back_populates="student", cascade="all, delete-orphan"
     )
     recommendations: Mapped[list["StudentRecommendation"]] = relationship(
@@ -174,6 +180,35 @@ class StudentTestScore(Base):
     )
 
     student: Mapped[Student] = relationship(back_populates="test_scores")
+
+
+class StudentTestAttempt(Base):
+    __tablename__ = "student_test_attempts"
+    __table_args__ = (
+        UniqueConstraint("student_id", "attempt_number", name="uq_student_attempt_no"),
+        _MYSQL_TABLE_ARGS,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    es_correct: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    es_total: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default="10")
+    es_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    sc_correct: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    sc_total: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default="10")
+    sc_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    jdf_correct: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    jdf_total: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default="10")
+    jdf_score: Mapped[Decimal] = mapped_column(Numeric(7, 4), nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    student: Mapped[Student] = relationship(back_populates="test_attempts")
 
 
 class StudentRecommendation(Base):

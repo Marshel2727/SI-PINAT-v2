@@ -33,8 +33,8 @@ const TOUR_STEPS: TourStep[] = [
     targetTourId: "tour-step-test",
     title: "Kerjakan Tes Kompetensi",
     description:
-      "Tes terdiri dari 30 soal pilihan ganda dengan batas waktu pengerjaan 15 menit.",
-    tip: "Setelah tes diselesaikan, skor akan terkunci permanen dan tes hanya dapat dikerjakan satu kali.",
+      "Tes terdiri dari 30 soal pilihan ganda dengan batas waktu 15 menit per percobaan.",
+    tip: "Anda dapat mengerjakan tes hingga 3 kali; sistem memakai nilai rata-rata dari seluruh percobaan lalu mengunci tes permanen setelah percobaan ke-3.",
   },
   {
     stepCode: "MISI 04 / 04",

@@ -136,20 +136,24 @@ def test_timer_guards_and_full_workflow_lock_reset_recalc(client, db_session: Se
         )
         assert ans_res.status_code == 200
 
-    # Complete test -> locks test and computes 3 Sugeno Orde-0 recommendations
+    # Complete test -> records Attempt #1 (not permanently locked until 3/3) and computes Sugeno Orde-0
     complete_res = client.post("/api/test/complete", json={"timeout": False})
     assert complete_res.status_code == 200
     assert complete_res.json()["data"]["completed"] is True
+    assert complete_res.json()["data"]["attemptCount"] == 1
+    assert complete_res.json()["data"]["testLocked"] is False
 
     me_completed = client.get("/api/me").json()["data"]
     assert me_completed["student"]["workflowStatus"] == "COMPLETED"
-    assert me_completed["student"]["testLocked"] is True
+    assert me_completed["student"]["testLocked"] is False
+    assert me_completed["student"]["testAttemptCount"] == 1
     assert len(me_completed["lockedTestScores"]) == 3
+    assert len(me_completed["testAttempts"]) == 1
     assert len(me_completed["recommendations"]) == 3
     assert me_completed["preferenceComparison"]["preferredCode"] == "ES-01"
 
-    # Locked test cannot be restarted or preference changed
-    assert client.post("/api/test").status_code == 403
+    # Completed session cannot call /api/test directly (must use /api/test/retake) or change preference
+    assert client.post("/api/test").status_code == 409
     assert client.patch("/api/preference", json={"preferredCode": "SC-02"}).status_code == 409
 
     # PDF letter generation returns valid %PDF- bytes
@@ -158,16 +162,18 @@ def test_timer_guards_and_full_workflow_lock_reset_recalc(client, db_session: Se
     assert pdf_res.headers.get("content-type", "").startswith("application/pdf")
     assert pdf_res.content.startswith(b"%PDF-")
 
-    # Reset history keeps locked test scores & testLocked=True
+    # Reset history keeps attempt count & test scores
     reset_res = client.delete("/api/history")
     assert reset_res.status_code == 200
     me_reset = client.get("/api/me").json()["data"]
     assert me_reset["student"]["workflowStatus"] == "NOT_STARTED"
-    assert me_reset["student"]["testLocked"] is True
+    assert me_reset["student"]["testLocked"] is False
+    assert me_reset["student"]["testAttemptCount"] == 1
     assert me_reset["student"]["preferredSpecializationCode"] is None
     assert me_reset["grades"] == []
     assert me_reset["recommendations"] == []
     assert len(me_reset["lockedTestScores"]) == 3
+    assert len(me_reset["testAttempts"]) == 1
 
     # Re-submitting grades without preferredCode after reset MUST return 422
     no_pref_grades = client.put(
@@ -346,5 +352,96 @@ def test_hidden_register_access_key_validation_and_login_flow(client, monkeypatc
         assert fail_res.status_code == 403
     limited_res = client.post("/api/auth/register", json=payload)
     assert limited_res.status_code == 429
+
+
+def test_three_attempts_averaging_and_final_lock(client, db_session: Session) -> None:
+    import json
+
+    assert _login(client, "250210500014", "tekom2026").status_code == 200
+    assert client.patch("/api/preference", json={"preferredCode": "ES-01"}).status_code == 200
+    assert (
+        client.put(
+            "/api/grades",
+            json={"preferredCode": "ES-01", "grades": _all_32_grades("A")},
+        ).status_code
+        == 200
+    )
+
+    student = db_session.execute(
+        select(Student).where(Student.nim == "250210500014")
+    ).scalar_one()
+
+    def answer_packet_with_target(targets: dict[str, int]) -> None:
+        db_session.expire_all()
+        db_items = db_session.execute(
+            select(StudentTestItem)
+            .where(StudentTestItem.student_id == student.id)
+            .order_by(StudentTestItem.order_no.asc())
+        ).scalars().all()
+        remaining = dict(targets)
+        for db_it in db_items:
+            q = QUESTION_BY_CODE[db_it.question_code]
+            correct_orig = answer_letter_to_index(q["answer"])
+            order = json.loads(db_it.option_order_json)
+            if remaining.get(db_it.specialization_code, 0) > 0:
+                display_idx = order.index(correct_orig)
+                remaining[db_it.specialization_code] -= 1
+            else:
+                display_idx = next(idx for idx, orig in enumerate(order) if orig != correct_orig)
+            assert (
+                client.put(
+                    "/api/test",
+                    json={"itemId": db_it.id, "selectedDisplayIndex": display_idx},
+                ).status_code
+                == 200
+            )
+
+    # Attempt 1: ES=100, SC=0, JDF=50
+    s1 = client.post("/api/test")
+    assert s1.status_code == 200
+    assert s1.json()["data"]["attemptNumber"] == 1
+    answer_packet_with_target({"ES-01": 10, "SC-02": 0, "JDF-03": 5})
+    c1 = client.post("/api/test/complete", json={"timeout": False}).json()["data"]
+    assert c1["attemptCount"] == 1
+    assert c1["testLocked"] is False
+
+    # Attempt 2: ES=40, SC=100, JDF=30 -> Cumulative average: ES=70, SC=50, JDF=40
+    s2 = client.post("/api/test/retake")
+    assert s2.status_code == 200
+    assert s2.json()["data"]["attemptNumber"] == 2
+    answer_packet_with_target({"ES-01": 4, "SC-02": 10, "JDF-03": 3})
+    c2 = client.post("/api/test/complete", json={"timeout": False}).json()["data"]
+    assert c2["attemptCount"] == 2
+    assert c2["testLocked"] is False
+
+    me2 = client.get("/api/me").json()["data"]
+    scores2 = {item["specializationCode"]: item["competencyScore"] for item in me2["lockedTestScores"]}
+    assert scores2 == {"ES-01": 70.0, "SC-02": 50.0, "JDF-03": 40.0}
+    assert len(me2["testAttempts"]) == 2
+
+    # Attempt 3: ES=40, SC=20, JDF=10 -> Final average: ES=60, SC=40, JDF=30
+    s3 = client.post("/api/test/retake")
+    assert s3.status_code == 200
+    assert s3.json()["data"]["attemptNumber"] == 3
+    answer_packet_with_target({"ES-01": 4, "SC-02": 2, "JDF-03": 1})
+    c3 = client.post("/api/test/complete", json={"timeout": False}).json()["data"]
+    assert c3["attemptCount"] == 3
+    assert c3["testLocked"] is True
+
+    me3 = client.get("/api/me").json()["data"]
+    assert me3["student"]["testAttemptCount"] == 3
+    assert me3["student"]["testLocked"] is True
+    assert len(me3["testAttempts"]) == 3
+    scores3 = {item["specializationCode"]: item["competencyScore"] for item in me3["lockedTestScores"]}
+    assert scores3 == {"ES-01": 60.0, "SC-02": 40.0, "JDF-03": 30.0}
+
+    # 4th attempt is forbidden (403)
+    assert client.post("/api/test/retake").status_code == 403
+    assert client.post("/api/test").status_code == 403
+
+    # PDF letter succeeds after 3 attempts
+    pdf_res = client.get("/api/recommendation/pdf")
+    assert pdf_res.status_code == 200
+    assert pdf_res.content.startswith(b"%PDF-")
 
 

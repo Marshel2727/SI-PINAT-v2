@@ -7,12 +7,21 @@ import { pickNextUnansweredQuestionIndex } from "@/lib/test-helpers";
 
 interface Props {
   activeQuestionCount?: number;
+  attemptNumber?: number;
+  maxAttempts?: number;
+  autoResume?: boolean;
   onCompleted: () => Promise<void>;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 
-export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Props) {
+export function CompetencyTestView({
+  activeQuestionCount = 30,
+  attemptNumber = 1,
+  maxAttempts = 3,
+  autoResume = false,
+  onCompleted,
+}: Props) {
   const [items, setItems] = useState<ClientTestItem[] | null>(null);
   const itemsRef = useRef<ClientTestItem[] | null>(null);
   itemsRef.current = items;
@@ -25,6 +34,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const timeoutSubmittedRef = useRef(false);
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoResumedRef = useRef(false);
 
   function clearAutoAdvance() {
     if (autoAdvanceTimerRef.current) {
@@ -36,6 +46,14 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
   useEffect(() => {
     return () => clearAutoAdvance();
   }, []);
+
+  useEffect(() => {
+    if (autoResume && !autoResumedRef.current && !items && !loading) {
+      autoResumedRef.current = true;
+      void startOrResumeTest();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoResume]);
 
   function navigateToQuestion(idx: number) {
     clearAutoAdvance();
@@ -160,7 +178,12 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
   if (!items) {
     return (
       <section className="card card-accent-gold" data-tour="tour-step-test">
-        <span className="eyebrow">TAHAP 3: TES KOMPETENSI AKADEMIK</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+          <span className="eyebrow" style={{ marginBottom: 0 }}>TAHAP 3: TES KOMPETENSI AKADEMIK</span>
+          <span className="badge mono">
+            Percobaan {attemptNumber} / {maxAttempts}
+          </span>
+        </div>
         <h2 style={{ margin: "0 0 8px", fontSize: 20, color: "var(--navy)" }}>
           Petunjuk Tes Kompetensi ({activeQuestionCount} Soal)
         </h2>
@@ -170,7 +193,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
             <li>Tes terdiri dari <strong>{activeQuestionCount} soal pilihan ganda</strong>.</li>
             <li>Waktu pengerjaan <strong>15 menit</strong> sejak tombol Mulai Tes ditekan.</li>
             <li>
-              <strong>Hanya dapat dikerjakan 1 kali:</strong> setelah tes selesai, skor tes akan <strong>dikunci permanen</strong> di database dan soal tidak bisa dikerjakan ulang.
+              Anda dapat mengikuti tes maksimal <strong>{maxAttempts} kali</strong>; skor kompetensi yang digunakan pada Fuzzy Sugeno Orde-0 adalah <strong>nilai rata-rata</strong> dari seluruh percobaan, dan tes dikunci permanen setelah percobaan ke-{maxAttempts}.
             </li>
           </ul>
         </div>
@@ -202,7 +225,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
       <div className="test-sticky-bar" aria-label="Ringkasan progres dan sisa waktu tes">
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="badge">
-            Soal {String(activeItem.orderNo).padStart(2, "0")} / {items.length}
+            Percobaan {attemptNumber}/{maxAttempts} · Soal {String(activeItem.orderNo).padStart(2, "0")}/{items.length}
           </span>
           <span className="mono" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--navy)" }}>
             Terjawab {answeredCount}/{items.length}
@@ -387,9 +410,11 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
               Kunci Jawaban &amp; Hitung Rekomendasi?
             </h3>
             <p style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
-              Anda telah menjawab <strong>{answeredCount}</strong> dari <strong>{items.length}</strong> soal.
-              Setelah dikonfirmasi, <strong>tes kompetensi dikunci permanen</strong> (tidak bisa dikerjakan ulang)
-              dan sistem menghitung skor Fuzzy Sugeno Orde-0.
+              Anda telah menjawab <strong>{answeredCount}</strong> dari <strong>{items.length}</strong> soal untuk{" "}
+              <strong>Percobaan ke-{attemptNumber} dari {maxAttempts}</strong>.
+              {attemptNumber >= maxAttempts
+                ? " Setelah dikonfirmasi, tes kompetensi dikunci permanen dan sistem menghitung rata-rata akhir."
+                : ` Setelah dikonfirmasi, hasil percobaan #${attemptNumber} digabungkan ke rata-rata skor tes dan Anda masih memiliki sisa ${maxAttempts - attemptNumber} kesempatan mengulang.`}
             </p>
             {answeredCount < items.length && (
               <div className="notice notice-danger" style={{ marginBottom: 12 }}>

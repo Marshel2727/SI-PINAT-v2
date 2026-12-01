@@ -36,6 +36,7 @@ from app.services.grades_service import save_grades_and_maybe_recalculate, save_
 from app.services.history_service import reset_history_keep_locked_test
 from app.services.test_service import (
     complete_test_and_compute,
+    retake_test,
     save_test_answer,
     start_or_load_test,
 )
@@ -241,6 +242,15 @@ def post_test_complete(
     return {"ok": True, "data": data}
 
 
+@router.post("/test/retake")
+def post_test_retake(
+    student: Student = Depends(require_tekom_student),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = retake_test(db, student.id)
+    return {"ok": True, "data": data}
+
+
 @router.delete("/history")
 def delete_history(
     student: Student = Depends(require_tekom_student),
@@ -286,6 +296,7 @@ def get_recommendation_pdf(
         preference_status=pref_status,
         gap_to_top=gap_to_top,
         calculated_at=calc_at,
+        test_attempt_count=max(1, int(student.test_attempt_count or 1)),
     )
 
     return Response(

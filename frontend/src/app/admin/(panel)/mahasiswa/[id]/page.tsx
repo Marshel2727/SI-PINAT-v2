@@ -13,6 +13,7 @@ import {
 } from "@/lib/adminApi";
 import type { AdminStudentAssessmentPayload } from "@/lib/adminTypes";
 import { COURSE_BY_CODE, SPECIALIZATION_MAP, type SpecializationCode } from "@/lib/curriculum";
+import { TestAttemptsTable } from "@/components/TestAttemptsTable";
 
 const FuzzyVisualizer = dynamic(() =>
   import("@/components/FuzzyVisualizer").then((m) => m.FuzzyVisualizer)
@@ -99,6 +100,9 @@ export default function AdminStudentDetailPage({
   }
 
   const { student, grades, testItems, lockedTestScores, recommendations, preferenceComparison } = data;
+  const testAttempts = data.testAttempts ?? [];
+  const attemptCount = student.testAttemptCount ?? (student.testLocked ? 3 : 0);
+  const maxAttempts = student.maxTestAttempts ?? 3;
   const activeTrace =
     recommendations.find((r) => r.specializationCode === selectedTraceCode) ?? recommendations[0];
 
@@ -198,8 +202,10 @@ export default function AdminStudentDetailPage({
                 </strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--text-muted)" }}>Tes Terkunci</span>
-                <strong>{student.testLocked ? "Ya" : "Belum"}</strong>
+                <span style={{ color: "var(--text-muted)" }}>Percobaan Tes</span>
+                <strong className="mono">
+                  {attemptCount} / {maxAttempts} {student.testLocked ? "(Terkunci)" : ""}
+                </strong>
               </div>
             </div>
             <details className="admin-details">
@@ -346,19 +352,34 @@ export default function AdminStudentDetailPage({
                     {SPECIALIZATION_MAP[sc.specializationCode]?.name ?? sc.specializationCode}
                   </span>
                   <strong className="admin-kpi-value mono">
-                    {sc.competencyScore.toFixed(1)}
+                    {sc.competencyScore.toFixed(2)}
                   </strong>
                   <span className="admin-kpi-meta mono">
-                    Benar {sc.correctCount}/{sc.totalQuestions}
+                    {attemptCount > 1
+                      ? `Rata-rata ${attemptCount}× · Total benar ${sc.correctCount}/${sc.totalQuestions}`
+                      : `Benar ${sc.correctCount}/${sc.totalQuestions}`}
                   </span>
                 </article>
               ))
             )}
           </div>
 
+          {testAttempts.length > 0 && (
+            <section className="admin-card" style={{ display: "grid", gap: 10 }}>
+              <h2 className="admin-card-title" style={{ margin: 0 }}>
+                Riwayat Percobaan Tes ({attemptCount}/{maxAttempts}) &amp; Rata-Rata Aktif
+              </h2>
+              <TestAttemptsTable
+                attempts={testAttempts}
+                averagedScores={lockedTestScores}
+                variant="admin"
+              />
+            </section>
+          )}
+
           <section className="admin-card" style={{ display: "grid", gap: 10 }}>
             <h2 id={testHeadingId} className="admin-card-title" style={{ margin: 0 }}>
-              Rincian {testItems.length} Soal Tes
+              Rincian {testItems.length} Soal Tes {attemptCount > 0 ? `(Sesi #${attemptCount})` : ""}
             </h2>
             <div
               className="admin-table-wrap"
@@ -495,7 +516,11 @@ export default function AdminStudentDetailPage({
                       ))}
                     </div>
                   </div>
-                  <FuzzyVisualizer title={activeTrace.specializationName} trace={activeTrace.trace} />
+                  <FuzzyVisualizer
+                    title={activeTrace.specializationName}
+                    trace={activeTrace.trace}
+                    attemptCount={attemptCount}
+                  />
                 </section>
               )}
             </>

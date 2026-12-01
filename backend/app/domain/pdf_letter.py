@@ -73,6 +73,7 @@ def generate_recommendation_letter_pdf(
     preference_status: str,
     gap_to_top: float | None,
     calculated_at: datetime | None = None,
+    test_attempt_count: int = 1,
 ) -> bytes:
     """Generate the formal JTIK FT-UNM academic specialization recommendation letter PDF."""
     del semester  # Kept in signature for caller convenience and parity with LetterPdfInput
@@ -222,10 +223,15 @@ def generate_recommendation_letter_pdf(
         y = next_y - 3.0
 
     y -= 8.0
+    test_source_phrase = (
+        f"rata-rata {test_attempt_count} percobaan tes kompetensi"
+        if test_attempt_count > 1
+        else "tes kompetensi"
+    )
     y = _draw_paragraph(
         pdf,
         "Hasil perhitungan kesesuaian menggunakan metode Fuzzy Sugeno Orde-0 berdasarkan capaian "
-        "mata kuliah Semester 1–4 dan tes kompetensi disajikan pada tabel berikut:",
+        f"mata kuliah Semester 1–4 dan {test_source_phrase} disajikan pada tabel berikut:",
         left,
         y,
         content_w,

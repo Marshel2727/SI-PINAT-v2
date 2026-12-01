@@ -117,6 +117,9 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
 
   const { student } = data;
   const activeCourses = data.courses && data.courses.length > 0 ? data.courses : COURSES;
+  const attemptCount = student.testAttemptCount ?? (student.testLocked ? 3 : 0);
+  const maxAttempts = student.maxTestAttempts ?? 3;
+  const isRetaking = attemptCount > 0 && student.workflowStatus === "TESTING";
   const isCompleted = student.workflowStatus === "COMPLETED";
   const gradeCodeSet = new Set(data.grades.map((g) => g.courseCode));
   const hasGrades =
@@ -139,7 +142,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
 
   const step1Done = Boolean(preferredCode);
   const step2Done = hasGrades;
-  const step3Done = student.testLocked;
+  const step3Done = attemptCount > 0 && student.workflowStatus !== "TESTING";
   const step4Done = isCompleted;
 
   const steps = [
@@ -162,10 +165,14 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
     {
       num: "3",
       title: "Tes Kompetensi",
-      subtitle: step3Done ? "Skor Terkunci" : `${data.activeQuestionCount ?? 30} Soal`,
+      subtitle: student.testLocked
+        ? `Terkunci (${attemptCount}/${maxAttempts})`
+        : attemptCount > 0
+          ? `Percobaan ${attemptCount}/${maxAttempts}`
+          : `${data.activeQuestionCount ?? 30} Soal (Maks. ${maxAttempts}×)`,
       done: step3Done,
       active: step1Done && step2Done && !step3Done,
-      locked: step3Done,
+      locked: student.testLocked,
     },
     {
       num: "4",
@@ -354,72 +361,82 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
           <ResultsDashboard data={data} onRefresh={refreshData} />
         ) : (
           <div style={{ display: "grid", gap: 20 }}>
-            {/* Info bila pengguna baru saja menghapus riwayat nilai dan skor tes sudah terkunci */}
-            {student.testLocked && (
+            {/* Info bila pengguna baru saja menghapus riwayat nilai dan skor tes sebelumnya sudah tersimpan */}
+            {attemptCount > 0 && !isRetaking && (
               <div className="notice notice-gold">
-                <strong>Skor Tes Kompetensi Anda Sudah Terkunci Permanen.</strong> Setelah Anda memilih peminatan awal dan menyimpan {activeCourses.length} nilai transkrip, sistem akan langsung menghitung ulang hasil rekomendasi tanpa mengulang tes.
+                <strong>
+                  Skor Tes Kompetensi Anda Sudah Tersimpan ({attemptCount}/{maxAttempts} Percobaan).
+                </strong>{" "}
+                Setelah Anda memilih peminatan awal dan menyimpan {activeCourses.length} nilai transkrip, sistem akan langsung menghitung ulang hasil rekomendasi dari rata-rata skor tes yang ada.
               </div>
             )}
 
-            {/* Tahap 1: Pilihan Peminatan Awal */}
-            <section className="card card-accent-top" data-tour="tour-step-preference">
-              <div className="section-header" style={{ marginBottom: 14 }}>
-                <div>
-                  <span className="eyebrow">Tahap 1: Peminatan Awal</span>
-                  <h2 style={{ margin: "0 0 4px", fontSize: 19, color: "var(--navy)" }}>
-                    Pilih Peminatan Awal Anda
-                  </h2>
-                  <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                    Pilihan ini dicatat sebagai pembanding terhadap hasil Fuzzy Sugeno Orde-0 dan tidak mengubah bobot penilaian.
-                  </p>
-                </div>
-                {savingPref && <span className="badge">Menyimpan…</span>}
-              </div>
+            {!isRetaking && (
+              <>
+                {/* Tahap 1: Pilihan Peminatan Awal */}
+                <section className="card card-accent-top" data-tour="tour-step-preference">
+                  <div className="section-header" style={{ marginBottom: 14 }}>
+                    <div>
+                      <span className="eyebrow">Tahap 1: Peminatan Awal</span>
+                      <h2 style={{ margin: "0 0 4px", fontSize: 19, color: "var(--navy)" }}>
+                        Pilih Peminatan Awal Anda
+                      </h2>
+                      <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
+                        Pilihan ini dicatat sebagai pembanding terhadap hasil Fuzzy Sugeno Orde-0 dan tidak mengubah bobot penilaian.
+                      </p>
+                    </div>
+                    {savingPref && <span className="badge">Menyimpan…</span>}
+                  </div>
 
-              <div className="spec-list" role="radiogroup" aria-label="Pilih Peminatan Awal">
-                {SPECIALIZATIONS.map((spec) => {
-                  const selected = preferredCode === spec.code;
-                  return (
-                    <button
-                      key={spec.code}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      className={`spec-option ${selected ? "is-selected" : ""}`}
-                      onClick={() => void selectPreference(spec.code)}
-                    >
-                      <span className="spec-check" aria-hidden="true">
-                        {selected && <Check size={13} strokeWidth={2.75} />}
-                      </span>
-                      <div className="spec-body">
-                        <div className="spec-header">
-                          <span className="spec-title">{spec.name}</span>
-                        </div>
-                        <p className="spec-desc">{spec.description}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                  <div className="spec-list" role="radiogroup" aria-label="Pilih Peminatan Awal">
+                    {SPECIALIZATIONS.map((spec) => {
+                      const selected = preferredCode === spec.code;
+                      return (
+                        <button
+                          key={spec.code}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`spec-option ${selected ? "is-selected" : ""}`}
+                          onClick={() => void selectPreference(spec.code)}
+                        >
+                          <span className="spec-check" aria-hidden="true">
+                            {selected && <Check size={13} strokeWidth={2.75} />}
+                          </span>
+                          <div className="spec-body">
+                            <div className="spec-header">
+                              <span className="spec-title">{spec.name}</span>
+                            </div>
+                            <p className="spec-desc">{spec.description}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
 
-            {/* Tahap 2: Transkrip Nilai */}
-            <TranscriptManager
-              courses={activeCourses}
-              initialGrades={data.grades}
-              preferredCode={preferredCode}
-              isEditAfterComplete={false}
-              onSaved={async (recalculated) => {
-                pendingStepScrollRef.current = recalculated ? "results" : "test";
-                await refreshData();
-              }}
-            />
+                {/* Tahap 2: Transkrip Nilai */}
+                <TranscriptManager
+                  courses={activeCourses}
+                  initialGrades={data.grades}
+                  preferredCode={preferredCode}
+                  isEditAfterComplete={false}
+                  onSaved={async (recalculated) => {
+                    pendingStepScrollRef.current = recalculated ? "results" : "test";
+                    await refreshData();
+                  }}
+                />
+              </>
+            )}
 
             {/* Tahap 3: Tes Kompetensi (aktif setelah semua MK lengkap & belum terkunci) */}
             {!student.testLocked && (
               hasGrades && preferredCode ? (
                 <CompetencyTestView
                   activeQuestionCount={data.activeQuestionCount ?? 30}
+                  attemptNumber={Math.min(maxAttempts, attemptCount + 1)}
+                  maxAttempts={maxAttempts}
+                  autoResume={student.workflowStatus === "TESTING"}
                   onCompleted={async () => {
                     pendingStepScrollRef.current = "results";
                     await refreshData();

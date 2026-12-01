@@ -12,6 +12,7 @@ from app.db.models import (
     Student,
     StudentGrade,
     StudentRecommendation,
+    StudentTestAttempt,
     StudentTestItem,
     StudentTestScore,
 )
@@ -31,6 +32,7 @@ from app.services.question_service import (
 
 DURATION_SECONDS = 900
 TIMEOUT_GRACE_SECONDS = 5
+MAX_TEST_ATTEMPTS = 3
 
 
 def _lock_student(db: Session, student_id: int) -> Student:
@@ -70,14 +72,12 @@ def _serialize_client_item(
     }
 
 
-def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
-    """Start a randomized competency test packet (max 10 per track) or resume the active attempt."""
-    student = _lock_student(db, student_id)
-    if student.test_locked:
-        raise AppError(403, "Tes kompetensi sudah selesai dan terkunci permanen.")
-
+def _ensure_ready_for_test(db: Session, student: Student) -> None:
     active_courses = list_course_masters(db)
-    if not student.preferred_specialization_code or student.preferred_specialization_code not in SPECIALIZATION_MAP:
+    if (
+        not student.preferred_specialization_code
+        or student.preferred_specialization_code not in SPECIALIZATION_MAP
+    ):
         raise AppError(
             400,
             f"Pilih peminatan awal dan simpan seluruh {len(active_courses)} nilai mata kuliah sebelum memulai tes.",
@@ -95,50 +95,41 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
             f"Seluruh {len(active_courses)} nilai mata kuliah wajib disimpan sebelum memulai tes kompetensi.",
         )
 
-    items = db.execute(
-        select(StudentTestItem)
-        .where(StudentTestItem.student_id == student.id)
-        .order_by(StudentTestItem.order_no.asc())
-    ).scalars().all()
 
-    if not items:
-        active_questions = list_active_questions(db)
-        packet = generate_randomized_test_packet(
-            active_questions,
-            max_per_track=MAX_QUESTIONS_PER_TRACK,
-        )
-        if not packet:
-            raise AppError(400, "Bank soal tes kompetensi belum tersedia.")
-        for entry in packet:
-            db.add(
-                StudentTestItem(
-                    student_id=student.id,
-                    order_no=entry["orderNo"],
-                    question_code=entry["questionCode"],
-                    specialization_code=entry["specializationCode"],
-                    option_order_json=json.dumps(entry["optionOrder"]),
-                )
+def _create_randomized_packet_for_student(db: Session, student: Student) -> list[StudentTestItem]:
+    active_questions = list_active_questions(db)
+    packet = generate_randomized_test_packet(
+        active_questions,
+        max_per_track=MAX_QUESTIONS_PER_TRACK,
+    )
+    if not packet:
+        raise AppError(400, "Bank soal tes kompetensi belum tersedia.")
+    for entry in packet:
+        db.add(
+            StudentTestItem(
+                student_id=student.id,
+                order_no=entry["orderNo"],
+                question_code=entry["questionCode"],
+                specialization_code=entry["specializationCode"],
+                option_order_json=json.dumps(entry["optionOrder"]),
             )
-        student.workflow_status = "TESTING"
-        student.test_started_at = utcnow_naive()
-        db.commit()
+        )
+    student.workflow_status = "TESTING"
+    student.test_started_at = utcnow_naive()
+    db.commit()
 
-        items = db.execute(
+    return list(
+        db.execute(
             select(StudentTestItem)
             .where(StudentTestItem.student_id == student.id)
             .order_by(StudentTestItem.order_no.asc())
         ).scalars().all()
-    else:
-        changed = False
-        if student.test_started_at is None:
-            student.test_started_at = utcnow_naive()
-            changed = True
-        if student.workflow_status != "TESTING":
-            student.workflow_status = "TESTING"
-            changed = True
-        if changed:
-            db.commit()
+    )
 
+
+def _build_test_session_payload(
+    db: Session, student: Student, items: list[StudentTestItem]
+) -> dict[str, Any]:
     question_map = get_question_map(db)
     elapsed = max(
         0,
@@ -152,7 +143,92 @@ def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
         "items": [_serialize_client_item(it, question_map) for it in items],
         "startedAt": student.test_started_at.isoformat() + "Z" if student.test_started_at else None,
         "remainingSeconds": remaining_seconds,
+        "attemptNumber": min(MAX_TEST_ATTEMPTS, int(student.test_attempt_count) + 1),
+        "maxAttempts": MAX_TEST_ATTEMPTS,
     }
+
+
+def start_or_load_test(db: Session, student_id: int) -> dict[str, Any]:
+    """Start a randomized competency test packet (max 10 per track) or resume the active attempt."""
+    student = _lock_student(db, student_id)
+    if student.test_locked or student.test_attempt_count >= MAX_TEST_ATTEMPTS:
+        raise AppError(
+            403,
+            "Batas maksimal 3 kali tes kompetensi telah tercapai dan skor terkunci permanen.",
+        )
+    if student.workflow_status == "COMPLETED":
+        raise AppError(
+            409,
+            "Sesi tes sebelumnya sudah selesai. Gunakan tombol Ulangi Tes untuk memulai percobaan berikutnya.",
+        )
+
+    _ensure_ready_for_test(db, student)
+
+    items = list(
+        db.execute(
+            select(StudentTestItem)
+            .where(StudentTestItem.student_id == student.id)
+            .order_by(StudentTestItem.order_no.asc())
+        ).scalars().all()
+    )
+
+    if not items:
+        items = _create_randomized_packet_for_student(db, student)
+    else:
+        changed = False
+        if student.test_started_at is None:
+            student.test_started_at = utcnow_naive()
+            changed = True
+        if student.workflow_status != "TESTING":
+            student.workflow_status = "TESTING"
+            changed = True
+        if changed:
+            db.commit()
+
+    return _build_test_session_payload(db, student, items)
+
+
+def retake_test(db: Session, student_id: int) -> dict[str, Any]:
+    """Generate a fresh randomized test packet for attempt 2 or 3."""
+    student = _lock_student(db, student_id)
+    if student.test_locked or student.test_attempt_count >= MAX_TEST_ATTEMPTS:
+        raise AppError(
+            403,
+            "Batas maksimal 3 kali tes kompetensi telah tercapai dan skor terkunci permanen.",
+        )
+
+    _ensure_ready_for_test(db, student)
+
+    if student.workflow_status == "TESTING":
+        items = list(
+            db.execute(
+                select(StudentTestItem)
+                .where(StudentTestItem.student_id == student.id)
+                .order_by(StudentTestItem.order_no.asc())
+            ).scalars().all()
+        )
+        if items:
+            return _build_test_session_payload(db, student, items)
+
+    if student.test_attempt_count == 0:
+        existing_items = list(
+            db.execute(
+                select(StudentTestItem)
+                .where(StudentTestItem.student_id == student.id)
+                .order_by(StudentTestItem.order_no.asc())
+            ).scalars().all()
+        )
+        if existing_items:
+            student.workflow_status = "TESTING"
+            if student.test_started_at is None:
+                student.test_started_at = utcnow_naive()
+            db.commit()
+            return _build_test_session_payload(db, student, existing_items)
+
+    db.execute(delete(StudentTestItem).where(StudentTestItem.student_id == student.id))
+    db.flush()
+    items = _create_randomized_packet_for_student(db, student)
+    return _build_test_session_payload(db, student, items)
 
 
 def save_test_answer(
@@ -163,8 +239,8 @@ def save_test_answer(
 ) -> dict[str, Any]:
     """Persist a single answer choice while enforcing server-side lock and timer limits."""
     student = _lock_student(db, student_id)
-    if student.test_locked:
-        raise AppError(409, "Tes kompetensi sudah terkunci dan jawaban tidak dapat diubah.")
+    if student.test_locked or student.workflow_status != "TESTING":
+        raise AppError(409, "Tes kompetensi sudah terkunci atau sesi tes tidak sedang aktif.")
 
     if student.test_started_at is not None:
         elapsed = (utcnow_naive() - student.test_started_at).total_seconds()
@@ -201,10 +277,20 @@ def complete_test_and_compute(
     student_id: int,
     allow_incomplete_on_timeout: bool,
 ) -> dict[str, Any]:
-    """Finalize competency test, lock scores, and compute Fuzzy Sugeno Orde-0 recommendations."""
+    """Finalize competency test attempt, compute cumulative average score, and update Sugeno Orde-0 output."""
     student = _lock_student(db, student_id)
-    if student.test_locked and student.workflow_status == "COMPLETED":
-        return {"completed": True, "alreadyCompleted": True}
+    if student.workflow_status == "COMPLETED" and student.test_attempt_count > 0:
+        return {
+            "completed": True,
+            "alreadyCompleted": True,
+            "attemptCount": int(student.test_attempt_count),
+            "maxAttempts": MAX_TEST_ATTEMPTS,
+            "testLocked": bool(student.test_locked),
+        }
+
+    next_attempt_no = int(student.test_attempt_count) + 1
+    if student.test_locked or next_attempt_no > MAX_TEST_ATTEMPTS:
+        raise AppError(403, "Batas maksimal 3 kali tes kompetensi telah tercapai.")
 
     items = db.execute(
         select(StudentTestItem)
@@ -246,10 +332,7 @@ def complete_test_and_compute(
                 it.is_correct = False
 
     now = utcnow_naive()
-    db.execute(delete(StudentTestScore).where(StudentTestScore.student_id == student.id))
-    db.flush()
-
-    competency_scores: dict[str, Decimal] = {}
+    attempt_track_data: dict[str, tuple[int, int, Decimal]] = {}
     for spec in SPECIALIZATIONS:
         spec_items = [it for it in items if it.specialization_code == spec.code]
         total_q = len(spec_items)
@@ -259,14 +342,60 @@ def complete_test_and_compute(
             if total_q > 0
             else Decimal("0.0000")
         )
-        competency_scores[spec.code] = score_4dp
+        attempt_track_data[spec.code] = (correct_cnt, total_q, score_4dp)
+
+    db.add(
+        StudentTestAttempt(
+            student_id=student.id,
+            attempt_number=next_attempt_no,
+            es_correct=attempt_track_data["ES-01"][0],
+            es_total=attempt_track_data["ES-01"][1],
+            es_score=attempt_track_data["ES-01"][2],
+            sc_correct=attempt_track_data["SC-02"][0],
+            sc_total=attempt_track_data["SC-02"][1],
+            sc_score=attempt_track_data["SC-02"][2],
+            jdf_correct=attempt_track_data["JDF-03"][0],
+            jdf_total=attempt_track_data["JDF-03"][1],
+            jdf_score=attempt_track_data["JDF-03"][2],
+            started_at=student.test_started_at,
+            completed_at=now,
+        )
+    )
+    db.flush()
+
+    attempts = db.execute(
+        select(StudentTestAttempt)
+        .where(StudentTestAttempt.student_id == student.id)
+        .order_by(StudentTestAttempt.attempt_number.asc())
+    ).scalars().all()
+    attempt_count = len(attempts)
+    divisor = Decimal(attempt_count)
+
+    db.execute(delete(StudentTestScore).where(StudentTestScore.student_id == student.id))
+    db.flush()
+
+    track_attr_map = {
+        "ES-01": ("es_correct", "es_total", "es_score"),
+        "SC-02": ("sc_correct", "sc_total", "sc_score"),
+        "JDF-03": ("jdf_correct", "jdf_total", "jdf_score"),
+    }
+
+    competency_scores: dict[str, Decimal] = {}
+    for spec in SPECIALIZATIONS:
+        c_attr, t_attr, s_attr = track_attr_map[spec.code]
+        total_correct = sum(int(getattr(att, c_attr)) for att in attempts)
+        total_questions = sum(int(getattr(att, t_attr)) for att in attempts)
+        avg_score_4dp = round_dec(
+            sum(Decimal(getattr(att, s_attr)) for att in attempts) / divisor, 4
+        )
+        competency_scores[spec.code] = avg_score_4dp
         db.add(
             StudentTestScore(
                 student_id=student.id,
                 specialization_code=spec.code,
-                correct_count=correct_cnt,
-                total_questions=total_q,
-                competency_score=score_4dp,
+                correct_count=total_correct,
+                total_questions=total_questions,
+                competency_score=avg_score_4dp,
                 locked_at=now,
             )
         )
@@ -300,10 +429,17 @@ def complete_test_and_compute(
             )
         )
 
+    student.test_attempt_count = attempt_count
+    student.test_locked = attempt_count >= MAX_TEST_ATTEMPTS
     student.workflow_status = "COMPLETED"
-    student.test_locked = True
     student.test_completed_at = now
     student.last_calculated_at = now
     db.commit()
 
-    return {"completed": True, "alreadyCompleted": False}
+    return {
+        "completed": True,
+        "alreadyCompleted": False,
+        "attemptCount": attempt_count,
+        "maxAttempts": MAX_TEST_ATTEMPTS,
+        "testLocked": bool(student.test_locked),
+    }

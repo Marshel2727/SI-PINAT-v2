@@ -220,7 +220,7 @@ export default function LoginPage() {
             <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text)", display: "grid", gap: 4 }}>
               <li>Masuk memakai akun NIM Teknik Komputer yang terdaftar di database.</li>
               <li>Pilih peminatan awal dan isi nilai 32 mata kuliah (Excel, PDF Transkrip SIAKAD, atau manual).</li>
-              <li>Kerjakan 30 soal tes kompetensi (hanya dapat dikerjakan <strong>1 kali</strong>).</li>
+              <li>Kerjakan 30 soal tes kompetensi (dapat diulang maks. <strong>3 kali</strong>; sistem mengambil nilai rata-rata).</li>
               <li>Lihat hasil rekomendasi, edit nilai bila ada salah input, dan cetak surat rekomendasi untuk konsultasi Dosen PA.</li>
             </ol>
           </div>

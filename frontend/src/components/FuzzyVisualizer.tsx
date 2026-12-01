@@ -5,6 +5,7 @@ import type { FuzzyCalculationTrace, OutputFuzzyLabel } from "@/lib/types";
 interface Props {
   title: string;
   trace: FuzzyCalculationTrace;
+  attemptCount?: number;
 }
 
 const W = 460;
@@ -58,7 +59,7 @@ function fmtId(value: number, dec: number = 2): string {
   return (Number.isFinite(value) ? value : 0).toFixed(dec).replace(".", ",");
 }
 
-export function FuzzyVisualizer({ title, trace }: Props) {
+export function FuzzyVisualizer({ title, trace, attemptCount }: Props) {
   const providedByCode = new Map(
     (trace.singletons ?? []).map((item) => [item.code, item])
   );
@@ -306,7 +307,9 @@ export function FuzzyVisualizer({ title, trace }: Props) {
               [A] Akademik: {fmtId(trace.academicInput)} (R:{fmtId(trace.memberships.academic.LOW)} | S:{fmtId(trace.memberships.academic.MEDIUM)} | T:{fmtId(trace.memberships.academic.HIGH)})
             </span>
             <span className="mono" style={{ color: "#9C6D00" }}>
-              [T] Tes: {fmtId(trace.competencyInput)} (R:{fmtId(trace.memberships.competency.LOW)} | S:{fmtId(trace.memberships.competency.MEDIUM)} | T:{fmtId(trace.memberships.competency.HIGH)})
+              [T] {attemptCount && attemptCount > 1 ? `Rata-rata Tes (${attemptCount}×)` : "Tes"}:{" "}
+              {fmtId(trace.competencyInput)} (R:{fmtId(trace.memberships.competency.LOW)} | S:
+              {fmtId(trace.memberships.competency.MEDIUM)} | T:{fmtId(trace.memberships.competency.HIGH)})
             </span>
           </div>
         </div>

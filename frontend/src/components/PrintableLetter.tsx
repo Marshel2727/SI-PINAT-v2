@@ -11,6 +11,8 @@ export function PrintableLetter({ data }: Props) {
   const { student, recommendations, preferenceComparison } = data;
   if (recommendations.length === 0) return null;
 
+  const attemptCount = student.testAttemptCount ?? 1;
+
   const prefName = student.preferredSpecializationCode
     ? SPECIALIZATION_MAP[student.preferredSpecializationCode]?.name ?? "-"
     : "-";
@@ -110,7 +112,11 @@ export function PrintableLetter({ data }: Props) {
       </table>
 
       <p style={{ margin: "0 0 10px", fontSize: 11.5 }}>
-        Hasil perhitungan kesesuaian menggunakan metode Fuzzy Sugeno Orde-0 berdasarkan capaian mata kuliah Semester 1–4 dan tes kompetensi disajikan pada tabel berikut:
+        Hasil perhitungan kesesuaian menggunakan metode Fuzzy Sugeno Orde-0 berdasarkan capaian mata kuliah Semester 1–4 dan{" "}
+        {attemptCount > 1
+          ? `rata-rata ${attemptCount} percobaan tes kompetensi`
+          : "tes kompetensi"}{" "}
+        disajikan pada tabel berikut:
       </p>
 
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, marginBottom: 14 }}>
