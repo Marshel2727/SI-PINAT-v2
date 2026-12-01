@@ -50,7 +50,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
 
   useEffect(() => {
     if (!menuOpen) return;
-    function handleMouseDown(e: MouseEvent) {
+    function handlePointerDown(e: PointerEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
@@ -60,10 +60,10 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
         setMenuOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);

@@ -893,31 +893,20 @@ export default function AdminReferencePage() {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <input
                 type="text"
-                className="admin-filter-search"
+                className="admin-filter-search admin-inline-control"
                 placeholder="Cari kode / nama MK…"
                 aria-label="Cari mata kuliah referensi"
                 value={courseQuery}
                 onChange={(e) => setCourseQuery(e.target.value)}
-                style={{
-                  minHeight: 34,
-                  padding: "5px 10px",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: 6,
-                }}
               />
               <select
                 aria-label="Filter semester"
+                className="admin-inline-control"
                 value={semesterFilter}
                 onChange={(e) =>
                   setSemesterFilter(e.target.value as "all" | "1" | "2" | "3" | "4")
                 }
-                style={{
-                  width: "auto",
-                  minHeight: 34,
-                  padding: "5px 10px",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: 6,
-                }}
+                style={{ width: "auto" }}
               >
                 <option value="all">Semua Semester</option>
                 <option value="1">Semester 1</option>
@@ -1062,14 +1051,8 @@ export default function AdminReferencePage() {
                                 aria-label={`Beban ${code} ${c.name}`}
                                 value={raw}
                                 onChange={(e) => handleDraftWeightChange(c.id, code, e.target.value)}
-                                className="mono"
+                                className="mono admin-weight-input"
                                 style={{
-                                  width: 72,
-                                  minHeight: 30,
-                                  padding: "3px 6px",
-                                  textAlign: "center",
-                                  borderRadius: 6,
-                                  fontSize: 12.5,
                                   fontWeight: isPositive ? 700 : 400,
                                   border: isInvalid
                                     ? "1.5px solid var(--danger)"
@@ -1182,29 +1165,18 @@ export default function AdminReferencePage() {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", flex: 1 }}>
               <input
                 type="text"
-                className="admin-filter-search"
+                className="admin-filter-search admin-inline-control"
                 placeholder="Cari kode / pertanyaan / topik…"
                 aria-label="Cari soal tes"
                 value={questionQuery}
                 onChange={(e) => setQuestionQuery(e.target.value)}
-                style={{
-                  minHeight: 34,
-                  padding: "5px 10px",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: 6,
-                }}
               />
               <select
                 aria-label="Filter peminatan soal"
+                className="admin-inline-control"
                 value={specFilter}
                 onChange={(e) => setSpecFilter(e.target.value)}
-                style={{
-                  width: "auto",
-                  minHeight: 34,
-                  padding: "5px 10px",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: 6,
-                }}
+                style={{ width: "auto" }}
               >
                 <option value="">Semua Peminatan</option>
                 {data.specializations.map((sp) => (
@@ -1215,17 +1187,12 @@ export default function AdminReferencePage() {
               </select>
               <select
                 aria-label="Filter status soal"
+                className="admin-inline-control"
                 value={questionStatusFilter}
                 onChange={(e) =>
                   setQuestionStatusFilter(e.target.value as "all" | "active" | "inactive")
                 }
-                style={{
-                  width: "auto",
-                  minHeight: 34,
-                  padding: "5px 10px",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: 6,
-                }}
+                style={{ width: "auto" }}
               >
                 <option value="all">Semua Status</option>
                 <option value="active">Aktif</option>

@@ -18,9 +18,15 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  applicationName: "SI-PINAT",
   title: "SI-PINAT — Sistem Rekomendasi Peminatan TEKOM UNM",
   description:
     "Sistem Pendukung Keputusan Jalur Peminatan Mahasiswa Program Studi Teknik Komputer Universitas Negeri Makassar.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "SI-PINAT",
+  },
 };
 
 export default function RootLayout({

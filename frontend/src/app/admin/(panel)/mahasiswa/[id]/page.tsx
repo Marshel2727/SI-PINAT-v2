@@ -256,17 +256,11 @@ export default function AdminStudentDetailPage({
             </h2>
             <input
               type="text"
-              className="admin-filter-search"
+              className="admin-filter-search admin-inline-control"
               placeholder="Cari kode / nama MK / nilai…"
               aria-label="Cari mata kuliah"
               value={gradeQuery}
               onChange={(e) => setGradeQuery(e.target.value)}
-              style={{
-                minHeight: 34,
-                padding: "5px 10px",
-                border: "1px solid var(--border-strong)",
-                borderRadius: 6,
-              }}
             />
           </div>
 

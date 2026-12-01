@@ -286,14 +286,14 @@ export function TranscriptManager({
             </div>
             <input
               type="file"
-              accept=".xlsx"
+              accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
               disabled={uploading}
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
                 void handleFileUpload(f, "excel");
                 e.currentTarget.value = "";
               }}
-              style={{ maxWidth: 320 }}
+              className="file-upload-input"
             />
             {uploading && <div className="mono" style={{ marginTop: 8, fontSize: 12 }}>Memeriksa isi berkas…</div>}
           </div>
@@ -331,14 +331,14 @@ export function TranscriptManager({
             </div>
             <input
               type="file"
-              accept=".pdf"
+              accept=".pdf,application/pdf"
               disabled={uploading}
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
                 void handleFileUpload(f, "pdf");
                 e.currentTarget.value = "";
               }}
-              style={{ maxWidth: 320 }}
+              className="file-upload-input"
             />
             {uploading && <div className="mono" style={{ marginTop: 8, fontSize: 12 }}>Mengekstrak teks PDF transkrip…</div>}
           </div>
@@ -573,7 +573,7 @@ export function TranscriptManager({
                   </p>
                 )}
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
                   <button type="button" className="btn btn-secondary" onClick={() => setPreviewResult(null)}>
                     Batal
                   </button>

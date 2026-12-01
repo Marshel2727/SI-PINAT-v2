@@ -396,7 +396,7 @@ export function CompetencyTestView({ activeQuestionCount = 30, onCompleted }: Pr
                 Masih ada <strong>{items.length - answeredCount} soal</strong> yang belum dijawab. Silakan lengkapi seluruh soal sebelum menyelesaikan tes.
               </div>
             )}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
               <button
                 type="button"
                 className="btn btn-secondary"

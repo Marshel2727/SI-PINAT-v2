@@ -148,7 +148,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
           {/* Bilah Aksi Dokumen & Reset */}
           <div className="dashboard-actions">
             <div className="dashboard-doc-actions">
-              <a className="btn btn-gold btn-sm" href="/api/recommendation/pdf">
+              <a className="btn btn-gold btn-sm" href="/api/recommendation/pdf" download>
                 <Download size={14} /> Unduh Surat PA (.PDF)
               </a>
               <button
@@ -444,7 +444,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
             <div className="notice notice-gold" style={{ marginBottom: 16 }}>
               Skor tes kompetensi tetap tersimpan dan tes tidak dapat dikerjakan ulang.
             </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
               <button
                 type="button"
                 className="btn btn-secondary"

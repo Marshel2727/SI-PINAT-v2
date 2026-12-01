@@ -67,17 +67,11 @@ export default function AdminAuditLogsPage() {
         <div className="admin-toolbar">
           <input
             type="text"
-            className="admin-filter-search"
+            className="admin-filter-search admin-inline-control"
             placeholder="Filter aksi, admin, atau target…"
             aria-label="Filter log aktivitas"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{
-              minHeight: 36,
-              padding: "6px 10px",
-              border: "1px solid var(--border-strong)",
-              borderRadius: 6,
-            }}
           />
           <span className="mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
             Menampilkan {filteredItems.length} entri
