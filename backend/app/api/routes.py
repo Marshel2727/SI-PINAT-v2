@@ -31,7 +31,7 @@ from app.schemas.api import (
     TestCompletePostRequest,
 )
 from app.services.auth_service import get_me_payload, login, logout, register_student
-from app.services.course_service import list_course_masters, serialize_course_master
+from app.services.course_service import get_cached_public_courses, list_course_masters
 from app.services.grades_service import save_grades_and_maybe_recalculate, save_preference
 from app.services.history_service import reset_history_keep_locked_test
 from app.services.test_service import (
@@ -44,6 +44,23 @@ from app.services.test_service import (
 router = APIRouter(prefix="/api")
 
 _MAX_IMPORT_BYTES = 8 * 1024 * 1024  # 8 MB
+_PUBLIC_COURSES_CACHE_CONTROL = "public, max-age=60, s-maxage=60, stale-while-revalidate=300"
+
+
+def _if_none_match_matches(header_value: str | None, etag: str) -> bool:
+    if not header_value:
+        return False
+    for raw_tag in header_value.split(","):
+        tag = raw_tag.strip()
+        if not tag:
+            continue
+        if tag == "*":
+            return True
+        if tag.startswith("W/"):
+            tag = tag[2:].strip()
+        if tag == etag:
+            return True
+    return False
 
 
 @router.get("/health")
@@ -53,9 +70,23 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, Any]:
 
 
 @router.get("/courses")
-def get_public_courses(db: Session = Depends(get_db)) -> dict[str, Any]:
-    courses = list_course_masters(db)
-    return {"ok": True, "data": {"courses": [serialize_course_master(c) for c in courses]}}
+def get_public_courses(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> Any:
+    courses_data, etag = get_cached_public_courses(db)
+    if _if_none_match_matches(request.headers.get("if-none-match"), etag):
+        return Response(
+            status_code=304,
+            headers={
+                "ETag": etag,
+                "Cache-Control": _PUBLIC_COURSES_CACHE_CONTROL,
+            },
+        )
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = _PUBLIC_COURSES_CACHE_CONTROL
+    return {"ok": True, "data": {"courses": courses_data}}
 
 
 @router.post("/auth/login")

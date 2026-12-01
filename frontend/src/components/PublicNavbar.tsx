@@ -84,7 +84,7 @@ export function PublicNavbar({ sessionRole }: PublicNavbarProps) {
         <div className="pub-header-actions">
           <Link href={ctaHref} className="btn btn-gold btn-sm">
             <span>{ctaLabel}</span>
-            <ArrowRight size={14} aria-hidden="true" />
+            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
           <button
             ref={menuBtnRef}
@@ -96,9 +96,9 @@ export function PublicNavbar({ sessionRole }: PublicNavbarProps) {
             onClick={() => setMobileOpen((prev) => !prev)}
           >
             {mobileOpen ? (
-              <X size={18} aria-hidden="true" />
+              <X size={18} strokeWidth={1.5} aria-hidden="true" />
             ) : (
-              <Menu size={18} aria-hidden="true" />
+              <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -122,7 +122,7 @@ export function PublicNavbar({ sessionRole }: PublicNavbarProps) {
             onClick={() => setMobileOpen(false)}
           >
             <span>{ctaLabel}</span>
-            <ArrowRight size={15} aria-hidden="true" />
+            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
       </div>

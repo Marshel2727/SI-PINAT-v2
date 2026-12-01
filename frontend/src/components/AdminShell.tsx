@@ -201,7 +201,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                 aria-label="Tutup menu"
                 onClick={closeNavPopover}
               >
-                <X size={15} aria-hidden="true" />
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
 
@@ -218,7 +218,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                   aria-current={active ? "page" : undefined}
                   onClick={closeNavPopover}
                 >
-                  <Icon size={15} aria-hidden="true" />
+                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -237,7 +237,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                 aria-expanded={popoverOpen || fallbackOpen}
                 onClick={handleMenuClick}
               >
-                <Menu size={15} aria-hidden="true" />
+                <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Menu</span>
               </button>
 
@@ -272,7 +272,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                   </span>
                   <span className="admin-profile-role">Administrator</span>
                 </span>
-                <ChevronDown size={14} className="admin-profile-chevron" aria-hidden="true" />
+                <ChevronDown size={16} strokeWidth={1.5} className="admin-profile-chevron" aria-hidden="true" />
               </button>
 
               {profileOpen && (
@@ -298,7 +298,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                     className="admin-profile-menu-item"
                     onClick={() => setProfileOpen(false)}
                   >
-                    <Home size={15} aria-hidden="true" />
+                    <Home size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Beranda Publik</span>
                   </Link>
 
@@ -309,7 +309,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                     aria-current={isProfilePage ? "page" : undefined}
                     onClick={() => setProfileOpen(false)}
                   >
-                    <UserCog size={15} aria-hidden="true" />
+                    <UserCog size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Profil Admin</span>
                   </Link>
 
@@ -323,7 +323,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                       void handleLogout();
                     }}
                   >
-                    <LogOut size={15} aria-hidden="true" />
+                    <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>{loggingOut ? "Keluar…" : "Keluar"}</span>
                   </button>
                 </div>

@@ -64,6 +64,7 @@ export default function AdminDashboardPage() {
     preferenceStats.sangatSesuai +
     preferenceStats.evaluasiMinat +
     preferenceStats.tanpaPreferensi;
+  const maxTrackCount = Math.max(0, ...topDistribution.map((track) => track.count));
 
   return (
     <>
@@ -78,15 +79,15 @@ export default function AdminDashboardPage() {
             onClick={() => void loadDashboard()}
             disabled={loading}
           >
-            <RefreshCw size={14} aria-hidden="true" />
+            <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Muat Ulang</span>
           </button>
           <a className="btn btn-gold btn-sm" href={buildAdminExportUrl()}>
-            <Download size={14} aria-hidden="true" />
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Ekspor .XLSX</span>
           </a>
           <Link href="/admin/mahasiswa" className="btn btn-primary btn-sm">
-            <Users size={14} aria-hidden="true" />
+            <Users size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Mahasiswa</span>
           </Link>
         </div>
@@ -147,8 +148,8 @@ export default function AdminDashboardPage() {
                       ({track.code})
                     </span>
                   </span>
-                  <span className="mono" style={{ fontWeight: 700 }}>
-                    {track.count} ({track.percentage.toFixed(1)}%)
+                  <span className="mono" style={{ fontWeight: 600 }}>
+                    {track.count} ({track.percentage.toFixed(1).replace(".", ",")}%)
                   </span>
                 </div>
                 <div className="admin-bar-track" aria-hidden="true">
@@ -156,13 +157,11 @@ export default function AdminDashboardPage() {
                     className="admin-bar-fill"
                     style={{
                       width: `${Math.min(100, Math.max(0, track.percentage))}%`,
-                      animationDelay: `${idx * 110}ms`,
+                      animationDelay: `${idx * 80}ms`,
                       background:
-                        track.code === "ES-01"
+                        maxTrackCount > 0 && track.count === maxTrackCount
                           ? "var(--navy)"
-                          : track.code === "SC-02"
-                            ? "var(--periwinkle)"
-                            : "var(--gold-deep)",
+                          : "var(--border-strong)",
                     }}
                   />
                 </div>

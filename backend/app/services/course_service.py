@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from decimal import Decimal
+import hashlib
 import json
 import re
+import threading
+import time
 from typing import Any
 
 from sqlalchemy import delete, func, select, update
@@ -28,6 +31,17 @@ from app.schemas.admin import (
 )
 
 _COURSE_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9._-]{2,19}$")
+_COURSE_CACHE_TTL_SECONDS = 300.0
+_course_cache_lock = threading.RLock()
+_course_cache: dict[
+    int, tuple[float, tuple[CourseMaster, ...], list[dict[str, Any]], str]
+] = {}
+
+
+def invalidate_course_cache() -> None:
+    """Clear in-memory course catalog cache after course mutations or resets."""
+    with _course_cache_lock:
+        _course_cache.clear()
 
 
 def ensure_courses_seeded(db: Session) -> None:
@@ -35,6 +49,7 @@ def ensure_courses_seeded(db: Session) -> None:
     count = int(db.execute(select(func.count(Course.id))).scalar_one())
     if count == 0:
         seed_courses(db)
+        invalidate_course_cache()
 
 
 def _row_to_course_master(row: Course) -> CourseMaster:
@@ -59,13 +74,48 @@ def _row_to_course_master(row: Course) -> CourseMaster:
     )
 
 
-def list_course_masters(db: Session) -> list[CourseMaster]:
-    """Return active courses ordered by semester, display number, and id."""
+def _load_course_cache_entry(
+    db: Session,
+) -> tuple[tuple[CourseMaster, ...], list[dict[str, Any]], str]:
+    bind_key = id(db.get_bind())
+    now = time.monotonic()
+    with _course_cache_lock:
+        cached = _course_cache.get(bind_key)
+        if cached is not None and now < cached[0]:
+            return cached[1], cached[2], cached[3]
+
     ensure_courses_seeded(db)
     rows = db.execute(
         select(Course).order_by(Course.semester.asc(), Course.no.asc(), Course.id.asc())
     ).scalars().all()
-    return [_row_to_course_master(r) for r in rows]
+    masters = tuple(_row_to_course_master(r) for r in rows)
+    serialized = [serialize_course_master(m) for m in masters]
+    digest = hashlib.sha256(
+        json.dumps(serialized, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16]
+    etag = f'"{digest}"'
+
+    with _course_cache_lock:
+        _course_cache[bind_key] = (
+            time.monotonic() + _COURSE_CACHE_TTL_SECONDS,
+            masters,
+            serialized,
+            etag,
+        )
+
+    return masters, serialized, etag
+
+
+def list_course_masters(db: Session) -> list[CourseMaster]:
+    """Return active courses ordered by semester, display number, and id."""
+    masters, _serialized, _etag = _load_course_cache_entry(db)
+    return list(masters)
+
+
+def get_cached_public_courses(db: Session) -> tuple[list[dict[str, Any]], str]:
+    """Return cached serialized public courses along with a deterministic ETag."""
+    _masters, serialized, etag = _load_course_cache_entry(db)
+    return list(serialized), etag
 
 
 def build_course_lookup(courses: Sequence[CourseMaster]) -> dict[str, CourseMaster]:
@@ -324,6 +374,7 @@ def create_course(
         client_ip=client_ip,
     )
     db.commit()
+    invalidate_course_cache()
     db.refresh(course)
     return {"course": serialize_course_row(course, grades_count=0)}
 
@@ -421,6 +472,7 @@ def update_course(
         client_ip=client_ip,
     )
     db.commit()
+    invalidate_course_cache()
     db.refresh(course)
     return {"course": serialize_course_row(course, grades_count=grades_count)}
 
@@ -588,6 +640,7 @@ def bulk_update_course_weights(
         client_ip=client_ip,
     )
     db.commit()
+    invalidate_course_cache()
 
     return {
         "updatedCount": len(updated_codes),
@@ -629,6 +682,7 @@ def delete_course(
         client_ip=client_ip,
     )
     db.commit()
+    invalidate_course_cache()
 
     return {
         "deleted": True,

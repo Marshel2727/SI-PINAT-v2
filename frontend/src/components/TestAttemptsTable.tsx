@@ -60,19 +60,19 @@ export function TestAttemptsTable({ attempts, averagedScores, variant = "student
                 <strong>Percobaan #{att.attemptNumber}</strong>
               </td>
               <td data-label="ES-01" className="mono">
-                {att.scores["ES-01"].toFixed(2)}{" "}
+                {att.scores["ES-01"].toFixed(2).replace(".", ",")}{" "}
                 <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
                   ({att.correctCounts["ES-01"]}/{att.totalQuestions["ES-01"]})
                 </span>
               </td>
               <td data-label="SC-02" className="mono">
-                {att.scores["SC-02"].toFixed(2)}{" "}
+                {att.scores["SC-02"].toFixed(2).replace(".", ",")}{" "}
                 <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
                   ({att.correctCounts["SC-02"]}/{att.totalQuestions["SC-02"]})
                 </span>
               </td>
               <td data-label="JDF-03" className="mono">
-                {att.scores["JDF-03"].toFixed(2)}{" "}
+                {att.scores["JDF-03"].toFixed(2).replace(".", ",")}{" "}
                 <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
                   ({att.correctCounts["JDF-03"]}/{att.totalQuestions["JDF-03"]})
                 </span>
@@ -83,22 +83,22 @@ export function TestAttemptsTable({ attempts, averagedScores, variant = "student
             </tr>
           ))}
           <tr style={{ background: "#FEF7DC" }}>
-            <td data-label="Percobaan" style={{ fontWeight: 700, color: "var(--navy)" }}>
+            <td data-label="Percobaan" style={{ fontWeight: 600, color: "var(--navy)" }}>
               Rata-Rata Aktif ({attempts.length}×)
             </td>
             <td data-label="ES-01" className="mono">
               <strong style={{ color: "var(--navy)" }}>
-                {(avgMap["ES-01"] ?? 0).toFixed(2)}
+                {(avgMap["ES-01"] ?? 0).toFixed(2).replace(".", ",")}
               </strong>
             </td>
             <td data-label="SC-02" className="mono">
               <strong style={{ color: "var(--navy)" }}>
-                {(avgMap["SC-02"] ?? 0).toFixed(2)}
+                {(avgMap["SC-02"] ?? 0).toFixed(2).replace(".", ",")}
               </strong>
             </td>
             <td data-label="JDF-03" className="mono">
               <strong style={{ color: "var(--navy)" }}>
-                {(avgMap["JDF-03"] ?? 0).toFixed(2)}
+                {(avgMap["JDF-03"] ?? 0).toFixed(2).replace(".", ",")}
               </strong>
             </td>
             <td data-label="Waktu Selesai" style={{ fontSize: 11.5, color: "var(--navy)", fontWeight: 600 }}>

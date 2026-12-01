@@ -115,7 +115,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
         <section className="card card-accent-gold" data-tour="tour-step-result">
           <div className="section-header" style={{ marginBottom: 12 }}>
             <div>
-              <span className="eyebrow">HASIL ASESMEN PEMINATAN</span>
+              <span className="eyebrow">Hasil asesmen peminatan</span>
               <h2 style={{ margin: "0 0 4px", fontSize: 20, color: "var(--navy)" }}>
                 Hasil Rekomendasi Peminatan - {student.fullName}
               </h2>
@@ -125,7 +125,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               </p>
             </div>
             <span className={student.testLocked ? "badge badge-gold" : "badge"}>
-              <Lock size={13} />{" "}
+              <Lock size={16} strokeWidth={1.5} />{" "}
               {student.testLocked
                 ? `Tes Terkunci (${attemptCount}/${maxAttempts})`
                 : `Percobaan ${attemptCount}/${maxAttempts}`}
@@ -156,7 +156,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               className={`tab-btn ${viewMode === "summary" ? "active" : ""}`}
               onClick={() => setViewMode("summary")}
             >
-              <Award size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
+              <Award size={16} strokeWidth={1.5} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
               Ringkasan Hasil
             </button>
             <button
@@ -164,7 +164,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               className={`tab-btn ${viewMode === "trace" ? "active" : ""}`}
               onClick={() => setViewMode("trace")}
             >
-              <Eye size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
+              <Eye size={16} strokeWidth={1.5} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
               Detail Perhitungan
             </button>
             <button
@@ -172,7 +172,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               className={`tab-btn ${viewMode === "grades" ? "active" : ""}`}
               onClick={() => setViewMode("grades")}
             >
-              <Search size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
+              <Search size={16} strokeWidth={1.5} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
               Transkrip ({activeCourses.length} MK)
             </button>
             <button
@@ -183,7 +183,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 setViewMode("edit");
               }}
             >
-              <Edit3 size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
+              <Edit3 size={16} strokeWidth={1.5} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
               Edit Nilai
             </button>
           </div>
@@ -192,14 +192,14 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
           <div className="dashboard-actions">
             <div className="dashboard-doc-actions">
               <a className="btn btn-gold btn-sm" href="/api/recommendation/pdf" download>
-                <Download size={14} /> Unduh Surat PA (.PDF)
+                <Download size={16} strokeWidth={1.5} /> Unduh Surat PA (.PDF)
               </a>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => window.print()}
               >
-                <Printer size={14} /> Cetak Surat
+                <Printer size={16} strokeWidth={1.5} /> Cetak Surat
               </button>
               {canRetake && (
                 <button
@@ -207,7 +207,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                   className="btn btn-primary btn-sm"
                   onClick={() => setRetakeConfirmOpen(true)}
                 >
-                  <RotateCcw size={14} /> Ulangi Tes (Sisa {remainingAttempts}×)
+                  <RotateCcw size={16} strokeWidth={1.5} /> Ulangi Tes (Sisa {remainingAttempts}×)
                 </button>
               )}
             </div>
@@ -216,7 +216,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
               className="btn btn-danger-outline btn-sm"
               onClick={() => setDeleteConfirmOpen(true)}
             >
-              <Trash2 size={14} /> Hapus Riwayat Nilai
+              <Trash2 size={16} strokeWidth={1.5} /> Hapus Riwayat Nilai
             </button>
           </div>
         </section>
@@ -245,28 +245,29 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
             {/* Banner Rekomendasi Utama + Evaluasi Pilihan Awal */}
             <div className="grid-2">
               <div className="card" style={{ background: "var(--navy)", color: "#ffffff" }}>
-                <span className="mono" style={{ fontSize: 11, color: "var(--gold)", letterSpacing: "0.06em" }}>
-                  REKOMENDASI UTAMA {topRecs.length > 1 ? "(SKOR SAMA)" : ""}
+                <span className="mono" style={{ fontSize: 12, color: "var(--gold)" }}>
+                  Rekomendasi utama {topRecs.length > 1 ? "(skor sama)" : ""}
                 </span>
-                <h3 style={{ margin: "6px 0 8px", fontSize: 22, color: "#ffffff" }}>
+                <h3 style={{ margin: "6px 0 8px", fontSize: 22, fontWeight: 600, color: "#ffffff" }}>
                   {topRecs.map((r) => r.specializationName).join(" / ")}
                 </h3>
                 <div className="mono" style={{ fontSize: 14, color: "#DCE4F7" }}>
                   Nilai Kesesuaian:{" "}
-                  <strong style={{ color: "var(--gold)", fontSize: 18 }}>
+                  <strong style={{ color: "var(--gold)", fontSize: 18, fontWeight: 600 }}>
                     <CountUpNumber
                       value={topRecs[0]?.suitabilityScore ?? 0}
                       decimals={2}
                       durationMs={720}
                       suffix="%"
+                      commaDecimal={true}
                     />
                   </strong>
                 </div>
               </div>
 
               <div className="card card-accent-top">
-                <span className="eyebrow">PERBANDINGAN PILIHAN AWAL</span>
-                <h3 style={{ margin: "4px 0 8px", fontSize: 18, color: "var(--navy)" }}>
+                <span className="eyebrow">Perbandingan pilihan awal</span>
+                <h3 style={{ margin: "4px 0 8px", fontSize: 18, fontWeight: 600, color: "var(--navy)" }}>
                   {student.preferredSpecializationCode
                     ? SPECIALIZATION_MAP[student.preferredSpecializationCode]?.name
                     : "Belum dipilih"}
@@ -286,7 +287,10 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                     ) : (
                       <>
                         <strong>Perlu pertimbangan PA</strong> - Selisih{" "}
-                        <span className="mono">{preferenceComparison.gapToTop.toFixed(2)}</span> poin dari rekomendasi utama.
+                        <span className="mono">
+                          {preferenceComparison.gapToTop.toFixed(2).replace(".", ",")}
+                        </span>{" "}
+                        poin dari rekomendasi utama.
                       </>
                     )}
                   </div>
@@ -345,30 +349,34 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                           </span>
                         </div>
 
-                        <div style={{ display: "grid", gap: 9 }}>
+                        <div style={{ display: "grid", gap: 8 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                             <span style={{ color: isFirst ? "#cfd8f3" : "var(--text-muted)" }}>
                               Skor Akademik
                             </span>
-                            <strong className="mono">{rec.academicScore.toFixed(2)}</strong>
+                            <strong className="mono">
+                              {rec.academicScore.toFixed(2).replace(".", ",")}
+                            </strong>
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                             <span style={{ color: isFirst ? "#cfd8f3" : "var(--text-muted)" }}>
                               Skor Tes
                             </span>
-                            <strong className="mono">{rec.competencyScore.toFixed(2)}</strong>
+                            <strong className="mono">
+                              {rec.competencyScore.toFixed(2).replace(".", ",")}
+                            </strong>
                           </div>
                           <div
                             style={{
                               display: "flex",
                               justifyContent: "space-between",
-                              padding: "9px 11px",
+                              padding: "8px 12px",
                               borderRadius: 6,
                               background: isFirst
                                 ? "rgba(255, 255, 255, 0.13)"
                                 : "var(--periwinkle-soft)",
                               fontSize: 13.5,
-                              marginTop: 2,
+                              marginTop: 4,
                             }}
                           >
                             <strong style={{ color: isFirst ? "#ffffff" : "var(--navy)" }}>
@@ -383,6 +391,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                                 decimals={2}
                                 durationMs={650 + idx * 90}
                                 suffix="%"
+                                commaDecimal={true}
                               />
                             </strong>
                           </div>
@@ -395,11 +404,11 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
             })()}
 
             {testAttempts.length > 0 && (
-              <section className="card card-accent-top" style={{ display: "grid", gap: 10 }}>
+              <section className="card card-accent-top" style={{ display: "grid", gap: 12 }}>
                 <div className="section-header" style={{ marginBottom: 0 }}>
                   <div>
-                    <span className="eyebrow">RIWAYAT SKOR TES KOMPETENSI</span>
-                    <h3 style={{ margin: 0, fontSize: 16, color: "var(--navy)" }}>
+                    <span className="eyebrow">Riwayat skor tes kompetensi</span>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--navy)" }}>
                       Rekap Percobaan ({attemptCount}/{maxAttempts}) &amp; Rata-Rata Aktif
                     </h3>
                   </div>
@@ -418,8 +427,8 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
           <section className="card card-accent-top" style={{ display: "grid", gap: 16 }}>
             <div className="section-header" style={{ marginBottom: 0 }}>
               <div>
-                <span className="eyebrow">TRANSPARANSI METODE SUGENO ORDE-0</span>
-                <h3 style={{ margin: 0, color: "var(--navy)" }}>
+                <span className="eyebrow">Transparansi metode Sugeno Orde-0</span>
+                <h3 style={{ margin: 0, fontWeight: 600, color: "var(--navy)" }}>
                   Jejak Fuzzifikasi, Evaluasi 9 Aturan MIN, Konstanta Singleton &amp; Weighted Average
                 </h3>
               </div>
@@ -459,15 +468,15 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
           <section className="card card-accent-top">
             <div className="section-header">
               <div>
-                <span className="eyebrow">ARSIP NILAI PRIBADI</span>
-                <h3 style={{ margin: 0, color: "var(--navy)" }}>
+                <span className="eyebrow">Arsip nilai pribadi</span>
+                <h3 style={{ margin: 0, fontWeight: 600, color: "var(--navy)" }}>
                   Daftar Nilai Transkrip Tersimpan ({activeCourses.length} Mata Kuliah)
                 </h3>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", width: "min(320px, 100%)" }}>
                 <input
                   type="text"
-                  placeholder="Cari MK / semester / nilai (mis. A, Fuzzy)..."
+                  placeholder="Cari MK, semester, atau nilai"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -499,7 +508,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                     const conv = g ? GRADE_MAP[g.letterGrade] : null;
                     return (
                       <tr key={c.code}>
-                        <td className="mono">{String(c.no).padStart(2, "0")}</td>
+                        <td className="mono">{c.no}</td>
                         <td className="mono">S{c.semester}</td>
                         <td className="mono">{c.code}</td>
                         <td><strong>{c.name}</strong></td>
@@ -509,8 +518,8 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                             {g?.letterGrade ?? "-"}
                           </span>
                         </td>
-                        <td className="mono">{g ? g.gradePoints.toFixed(2) : "-"}</td>
-                        <td className="mono">{g ? g.normalizedScore.toFixed(2) : "-"}</td>
+                        <td className="mono">{g ? g.gradePoints.toFixed(2).replace(".", ",") : "-"}</td>
+                        <td className="mono">{g ? g.normalizedScore.toFixed(2).replace(".", ",") : "-"}</td>
                       </tr>
                     );
                   })}
@@ -562,7 +571,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
         <div className="modal-backdrop no-print">
           <div className="modal-box" style={{ maxWidth: 480 }}>
             <span className="eyebrow">
-              ULANGI TES KOMPETENSI (PERCOBAAN {attemptCount + 1}/{maxAttempts})
+              Ulangi tes kompetensi (percobaan {attemptCount + 1}/{maxAttempts})
             </span>
             <h3 style={{ margin: "0 0 8px", color: "var(--navy)", fontSize: 18 }}>
               Mulai Percobaan Tes ke-{attemptCount + 1}?

@@ -236,12 +236,14 @@ export function CompetencyTestView({
             remainingSeconds <= 120 ? "badge-danger test-timer-urgent" : "badge-gold"
           }`}
         >
-          <Clock size={13} /> Sisa Waktu: {timeText}
+          <Clock size={16} strokeWidth={1.5} /> Sisa Waktu: {timeText}
         </span>
         <div className="test-progress-track" aria-hidden="true">
           <div
             className="test-progress-fill"
-            style={{ width: `${Math.min(100, (answeredCount / Math.max(1, items.length)) * 100)}%` }}
+            style={{
+              transform: `scaleX(${Math.min(1, answeredCount / Math.max(1, items.length))})`,
+            }}
           />
         </div>
       </div>
@@ -255,15 +257,15 @@ export function CompetencyTestView({
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 14,
+                marginBottom: 16,
                 flexWrap: "wrap",
-                gap: 10,
+                gap: 12,
               }}
             >
               <span className="badge">
-                PERTANYAAN {String(activeItem.orderNo).padStart(2, "0")} / {items.length}
+                Pertanyaan {activeItem.orderNo} / {items.length}
               </span>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {savingItemId === activeItem.id && (
                   <span className="mono" style={{ fontSize: 12, color: "var(--periwinkle)" }}>
                     Menyimpan…
@@ -272,7 +274,7 @@ export function CompetencyTestView({
                 <span
                   className={`badge ${remainingSeconds <= 120 ? "badge-danger" : "badge-gold"}`}
                 >
-                  <Clock size={13} /> Sisa Waktu: {timeText}
+                  <Clock size={16} strokeWidth={1.5} /> Sisa Waktu: {timeText}
                 </span>
               </div>
             </div>

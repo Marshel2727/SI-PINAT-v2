@@ -161,7 +161,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/courses", { cache: "no-store" })
+    fetch("/api/courses")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (!cancelled && json?.ok && Array.isArray(json.data?.courses) && json.data.courses.length > 0) {
@@ -206,21 +206,21 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
           <div className="pub-container">
             <div className="pub-hero-grid">
               <div className="pub-hero-copy">
-                <span className="pub-hero-eyebrow">PRODI TEKNIK KOMPUTER • JTIK FT UNM</span>
+                <span className="pub-hero-eyebrow">Prodi Teknik Komputer · JTIK FT UNM</span>
                 <h1 className="pub-hero-title">
                   Sistem Pendukung Keputusan Jalur Peminatan Teknik Komputer UNM
                 </h1>
                 <p className="pub-hero-desc">
                   Rekomendasi jalur peminatan berbasis transkrip akademik dan tes kompetensi
-                  menggunakan metode Fuzzy Sugeno Orde-0.
+                  menggunakan metode Fuzzy Sugeno Orde-0
                 </p>
                 <div className="pub-hero-actions">
                   <Link href={primaryHref} className="btn btn-gold">
                     <span>{primaryLabel}</span>
-                    <ArrowRight size={16} aria-hidden="true" />
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                   <a href="#peminatan" className="btn btn-ghost-light">
-                    <Compass size={16} aria-hidden="true" />
+                    <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Pelajari 3 Peminatan</span>
                   </a>
                 </div>
@@ -287,7 +287,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <article key={spec.code} className="pub-spec-card">
                     <div className="pub-spec-head">
                       <span className="pub-spec-icon" aria-hidden="true">
-                        <Icon size={20} />
+                        <Icon size={18} strokeWidth={1.5} />
                       </span>
                       <span className="pub-spec-code mono">{spec.code}</span>
                     </div>
@@ -309,7 +309,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                     <ul className="pub-career-list">
                       {spec.careerFocus.map((career) => (
                         <li key={career}>
-                          <CheckCircle2 size={14} aria-hidden="true" />
+                          <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                           <span>{career}</span>
                         </li>
                       ))}
@@ -350,7 +350,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 Metode Fuzzy Sugeno Orde-0 &amp; Konversi Nilai UNM
               </h2>
               <p className="pub-section-desc">
-                Evaluasi deterministik berdasarkan parameter keanggotaan dan skala nilai resmi UNM.
+                Evaluasi deterministik berdasarkan parameter keanggotaan dan skala nilai resmi UNM
               </p>
             </div>
 
@@ -572,7 +572,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               <div className="pub-panel">
                 <h3 className="pub-panel-title">Konversi Nilai Resmi UNM (12 Tingkat)</h3>
                 <p className="pub-panel-desc">
-                  Peraturan Rektor UNM No. 2 Tahun 2025 Pasal 37 ayat (6) &amp; (7).
+                  Peraturan Rektor UNM No. 2 Tahun 2025 Pasal 37 ayat (6) &amp; (7)
                 </p>
 
                 <div className="pub-grade-table-wrap">
@@ -591,8 +591,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                           <td className="mono">
                             <strong>{grade.letter}</strong>
                           </td>
-                          <td className="mono">{grade.points.toFixed(2)}</td>
-                          <td className="mono">{grade.normalized.toFixed(2)}</td>
+                          <td className="mono">{grade.points.toFixed(2).replace(".", ",")}</td>
+                          <td className="mono">{grade.normalized.toFixed(2).replace(".", ",")}</td>
                           <td>
                             <span
                               className={grade.passing ? "pub-status-pass" : "pub-status-fail"}
@@ -644,21 +644,21 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <div className="pub-faq-aside-title">Ringkasan Ketentuan Cepat</div>
                   <ul className="pub-faq-aside-list">
                     <li>
-                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>Akun NIM dikelola Admin Prodi TEKOM UNM</span>
                     </li>
                     <li>
-                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>Tes 30 soal maks. 3× (rata-rata); nilai transkrip bisa diperbaiki</span>
                     </li>
                     <li>
-                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>Hasil berupa surat rekomendasi untuk konsultasi Dosen PA</span>
                     </li>
                   </ul>
                   <Link href={primaryHref} className="btn btn-secondary btn-sm">
                     <span>{primaryLabel}</span>
-                    <ArrowRight size={14} aria-hidden="true" />
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -668,7 +668,7 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   <details key={item.q} className="pub-faq-item" open={idx === 0}>
                     <summary className="pub-faq-summary">
                       <span className="pub-faq-icon" aria-hidden="true">
-                        <HelpCircle size={16} aria-hidden="true" />
+                        <HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" />
                       </span>
                       <span>{item.q}</span>
                     </summary>
@@ -693,13 +693,13 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       : "Siap Mengetahui Peminatan yang Paling Sesuai?"}
                 </h2>
                 <p className="pub-cta-desc">
-                  Masuk ke workspace untuk melengkapi evaluasi dan mencetak surat rekomendasi.
+                  Masuk ke workspace untuk melengkapi evaluasi dan mencetak surat rekomendasi
                 </p>
               </div>
               <div className="pub-cta-actions">
                 <Link href={primaryHref} className="btn btn-gold">
                   <span>{primaryLabel}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
+                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
             </div>

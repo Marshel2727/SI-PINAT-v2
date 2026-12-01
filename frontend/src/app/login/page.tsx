@@ -69,17 +69,17 @@ export default function LoginPage() {
         <span className="login-brand-divider" aria-hidden="true" />
         <div>
           <div className="login-concept-brand-title">SI-PINAT</div>
-          <div className="login-concept-brand-sub">TEKNIK KOMPUTER - UNM</div>
+          <div className="login-concept-brand-sub">Teknik Komputer · UNM</div>
         </div>
       </Link>
 
-      {/* Kartu Login Navy di Tengah */}
+      {/* Kartu Login di Tengah */}
       <section className="login-concept-card" aria-labelledby="login-heading">
         <h1 id="login-heading" className="login-concept-title">
-          Login
+          Masuk
         </h1>
         <p className="login-concept-subtitle">
-          Sistem rekomendasi jalur peminatan Teknik Komputer UNM berdasarkan nilai transkrip dan tes kompetensi.
+          Sistem rekomendasi jalur peminatan Teknik Komputer UNM berdasarkan nilai transkrip dan tes kompetensi
         </p>
 
         <form onSubmit={handleSubmit} className="login-concept-form">
@@ -89,14 +89,14 @@ export default function LoginPage() {
               type="text"
               autoComplete="username"
               aria-label="NIM Mahasiswa atau Email Admin"
-              placeholder="NIM Mahasiswa / Email Admin"
+              placeholder="NIM Mahasiswa atau Email Admin"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               required
               autoFocus
             />
             <span className="pill-icon" aria-hidden="true">
-              <User size={16} />
+              <User size={16} strokeWidth={1.5} />
             </span>
           </div>
 
@@ -106,7 +106,7 @@ export default function LoginPage() {
               type={showPwd ? "text" : "password"}
               autoComplete="current-password"
               aria-label="Kata Sandi"
-              placeholder="Password"
+              placeholder="Kata Sandi"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -119,7 +119,7 @@ export default function LoginPage() {
               className="pill-icon-btn"
               title={showPwd ? "Sembunyikan sandi" : "Lihat sandi"}
             >
-              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPwd ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
             </button>
           </div>
 
@@ -129,13 +129,13 @@ export default function LoginPage() {
 
           {errorMsg && (
             <div className="login-concept-error" role="alert">
-              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <AlertCircle size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <button type="submit" className="login-concept-submit" disabled={busy}>
-            {busy ? "Memverifikasi..." : "Login"}
+            {busy ? "Memverifikasi…" : "Masuk"}
           </button>
         </form>
 
@@ -145,23 +145,23 @@ export default function LoginPage() {
             justifyContent: "center",
             alignItems: "center",
             gap: 16,
-            marginTop: 14,
+            marginTop: 16,
           }}
         >
           <Link href="/" className="login-about-trigger" style={{ textDecoration: "none" }}>
-            <Home size={14} /> Beranda
+            <Home size={16} strokeWidth={1.5} /> Beranda
           </Link>
           <button
             type="button"
             className="login-about-trigger"
             onClick={() => setAboutOpen(true)}
           >
-            <Info size={14} /> Tentang Sistem
+            <Info size={16} strokeWidth={1.5} /> Tentang Sistem
           </button>
         </div>
       </section>
 
-      {/* Modal Popup Tentang Sistem (Opsi 1) */}
+      {/* Modal Popup Tentang Sistem */}
       {aboutOpen && (
         <div className="modal-backdrop" onClick={() => setAboutOpen(false)}>
           <div
@@ -173,7 +173,7 @@ export default function LoginPage() {
           >
             <div className="section-header" style={{ marginBottom: 12 }}>
               <div>
-                <span className="eyebrow">INFORMASI SISTEM</span>
+                <span className="eyebrow">Informasi sistem</span>
                 <h2 style={{ margin: 0, fontSize: 20, color: "var(--navy)" }}>
                   Tentang SI-PINAT Teknik Komputer UNM
                 </h2>

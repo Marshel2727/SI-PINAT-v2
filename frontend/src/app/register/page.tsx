@@ -108,7 +108,7 @@ export default function RegisterPage() {
         <span className="login-brand-divider" aria-hidden="true" />
         <div>
           <div className="login-concept-brand-title">SI-PINAT</div>
-          <div className="login-concept-brand-sub">TEKNIK KOMPUTER - UNM</div>
+          <div className="login-concept-brand-sub">Teknik Komputer · UNM</div>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ export default function RegisterPage() {
           Registrasi Akun
         </h1>
         <p className="login-concept-subtitle">
-          Pendaftaran internal mahasiswa Program Studi Teknik Komputer UNM dengan kode akses.
+          Pendaftaran internal mahasiswa Program Studi Teknik Komputer UNM dengan kode akses
         </p>
 
         <form onSubmit={handleSubmit} className="login-concept-form">
@@ -143,7 +143,7 @@ export default function RegisterPage() {
               className="pill-icon-btn"
               title={showKey ? "Sembunyikan kode akses" : "Lihat kode akses"}
             >
-              {showKey ? <EyeOff size={16} /> : <KeyRound size={16} />}
+              {showKey ? <EyeOff size={16} strokeWidth={1.5} /> : <KeyRound size={16} strokeWidth={1.5} />}
             </button>
           </div>
 
@@ -160,7 +160,7 @@ export default function RegisterPage() {
               required
             />
             <span className="pill-icon" aria-hidden="true">
-              <User size={16} />
+              <User size={16} strokeWidth={1.5} />
             </span>
           </div>
 
@@ -176,7 +176,7 @@ export default function RegisterPage() {
               required
             />
             <span className="pill-icon" aria-hidden="true">
-              <UserPlus size={16} />
+              <UserPlus size={16} strokeWidth={1.5} />
             </span>
           </div>
 
@@ -192,7 +192,7 @@ export default function RegisterPage() {
                 onChange={(e) => setClassName(e.target.value)}
               />
               <span className="pill-icon" aria-hidden="true">
-                <GraduationCap size={15} />
+                <GraduationCap size={16} strokeWidth={1.5} />
               </span>
             </div>
 
@@ -247,7 +247,7 @@ export default function RegisterPage() {
               className="pill-icon-btn"
               title={showPwd ? "Sembunyikan sandi" : "Lihat sandi"}
             >
-              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPwd ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
             </button>
           </div>
 
@@ -264,7 +264,7 @@ export default function RegisterPage() {
               required
             />
             <span className="pill-icon" aria-hidden="true">
-              <Lock size={16} />
+              <Lock size={16} strokeWidth={1.5} />
             </span>
           </div>
 
@@ -274,14 +274,14 @@ export default function RegisterPage() {
 
           {errorMsg && (
             <div className="login-concept-error" role="alert">
-              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <AlertCircle size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {createdStudent && (
             <div className="register-concept-success" role="status">
-              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <CheckCircle2 size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 2 }} />
               <div style={{ flex: 1 }}>
                 <div>
                   Akun <strong>{createdStudent.fullName}</strong> (<code>{createdStudent.nim}</code>) berhasil dibuat.
@@ -294,7 +294,7 @@ export default function RegisterPage() {
           )}
 
           <button type="submit" className="login-concept-submit" disabled={busy}>
-            {busy ? "Mendaftarkan..." : "Daftarkan Akun"}
+            {busy ? "Mendaftarkan…" : "Daftarkan Akun"}
           </button>
         </form>
       </section>

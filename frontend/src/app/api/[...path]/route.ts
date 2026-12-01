@@ -11,6 +11,7 @@ const FORWARDED_REQUEST_HEADERS = [
   "sec-fetch-mode",
   "sec-fetch-dest",
   "accept",
+  "if-none-match",
 ] as const;
 
 const FORWARDED_RESPONSE_HEADERS = [
@@ -18,6 +19,7 @@ const FORWARDED_RESPONSE_HEADERS = [
   "content-disposition",
   "clear-site-data",
   "cache-control",
+  "etag",
   "vary",
 ] as const;
 
@@ -31,9 +33,15 @@ async function proxyRequest(
     ""
   );
   const targetUrl = `${backendBase}/api/${pathSegments.join("/")}${req.nextUrl.search}`;
+  const isPublicCoursesGet =
+    req.method === "GET" &&
+    pathSegments.length === 1 &&
+    pathSegments[0] === "courses" &&
+    req.nextUrl.search === "";
 
   const requestHeaders = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
+    if (isPublicCoursesGet && name === "cookie") continue;
     const value = req.headers.get(name);
     if (value !== null) {
       requestHeaders.set(name, value);
@@ -45,11 +53,12 @@ async function proxyRequest(
 
   let upstream: Response;
   try {
+    const useNextRevalidate = isPublicCoursesGet && !requestHeaders.has("if-none-match");
     upstream = await fetch(targetUrl, {
       method: req.method,
       headers: requestHeaders,
       body: body && body.byteLength > 0 ? body : undefined,
-      cache: "no-store",
+      ...(useNextRevalidate ? { next: { revalidate: 60 } } : { cache: "no-store" }),
     });
   } catch {
     return NextResponse.json(

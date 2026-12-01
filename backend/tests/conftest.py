@@ -17,6 +17,7 @@ from app.core.security import (
 from app.db.models import Base, Student
 from app.db.session import get_db
 from app.main import create_app
+from app.services.course_service import invalidate_course_cache
 from app.services.question_service import seed_questions
 
 
@@ -82,6 +83,7 @@ def db_session() -> Generator[Session, None, None]:
 @pytest.fixture
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     get_settings.cache_clear()
+    invalidate_course_cache()
     login_rate_limiter.clear()
     register_rate_limiter.clear()
     admin_rate_limiter.clear()
@@ -97,4 +99,5 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     login_rate_limiter.clear()
     register_rate_limiter.clear()
     admin_rate_limiter.clear()
+    invalidate_course_cache()
     get_settings.cache_clear()

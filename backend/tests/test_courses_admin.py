@@ -238,3 +238,45 @@ def test_admin_course_crud_weights_recalculate_and_guards(client, db_session: Se
         "ADMIN_RECOMMENDATIONS_RECALCULATE",
         "ADMIN_COURSE_DELETE",
     }.issubset(audit_actions)
+
+
+def test_public_courses_http_cache_etag_and_invalidation(client) -> None:
+    first_res = client.get("/api/courses")
+    assert first_res.status_code == 200
+    cache_control = first_res.headers.get("cache-control", "")
+    assert "public" in cache_control
+    assert "max-age=60" in cache_control
+    etag = first_res.headers.get("etag")
+    assert etag
+    assert len(first_res.json()["data"]["courses"]) == 32
+
+    not_modified_res = client.get("/api/courses", headers={"If-None-Match": etag})
+    assert not_modified_res.status_code == 304
+    assert not_modified_res.content == b""
+    assert not_modified_res.headers.get("etag") == etag
+
+    assert _admin_login(client).status_code == 200
+    admin_courses_res = client.get("/api/admin/courses")
+    assert admin_courses_res.status_code == 200
+    assert admin_courses_res.headers.get("cache-control") == "no-store"
+
+    create_res = client.post(
+        "/api/admin/courses",
+        json={
+            "code": "21B01C477",
+            "name": "Sistem Terdistribusi Uji",
+            "semester": 4,
+            "credits": 3,
+            "weightEs": 0.5,
+            "weightSc": 0.5,
+            "weightJdf": 0.5,
+            "aliases": [],
+        },
+    )
+    assert create_res.status_code == 201
+
+    stale_etag_res = client.get("/api/courses", headers={"If-None-Match": etag})
+    assert stale_etag_res.status_code == 200
+    assert len(stale_etag_res.json()["data"]["courses"]) == 33
+    new_etag = stale_etag_res.headers.get("etag")
+    assert new_etag and new_etag != etag

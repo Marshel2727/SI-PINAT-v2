@@ -31,7 +31,7 @@ export function PublicCurriculumExplorer({
   useEffect(() => {
     if (propCourses) return;
     let cancelled = false;
-    fetch("/api/courses", { cache: "no-store" })
+    fetch("/api/courses")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (!cancelled && json?.ok && Array.isArray(json.data?.courses) && json.data.courses.length > 0) {
@@ -91,7 +91,9 @@ export function PublicCurriculumExplorer({
         className={className}
         style={weight === 0 ? { opacity: 0.68 } : undefined}
       >
-        {showCode ? `${code}: ${weight.toFixed(1)}` : weight.toFixed(1)}
+        {showCode
+          ? `${code}: ${weight.toFixed(1).replace(".", ",")}`
+          : weight.toFixed(1).replace(".", ",")}
       </span>
     );
   };

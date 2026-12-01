@@ -22,7 +22,8 @@ def _apply_security_headers(response: Response) -> Response:
     response.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-    response.headers["Cache-Control"] = "no-store"
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
 
     existing_vary = response.headers.get("Vary", "")
     vary_items = [v.strip() for v in existing_vary.split(",") if v.strip()]
