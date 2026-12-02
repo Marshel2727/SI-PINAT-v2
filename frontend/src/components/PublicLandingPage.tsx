@@ -4,11 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUp,
   BrainCircuit,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
   Compass,
   Cpu,
+  FileBadge2,
+  FileSpreadsheet,
   HelpCircle,
+  LogIn,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -30,25 +37,31 @@ const SPEC_ICONS: Record<SpecializationCode, typeof Cpu> = {
 const WORKFLOW_STEPS = [
   {
     num: "01",
+    icon: LogIn,
     title: "Masuk & Pilih Peminatan Awal",
     desc: "Masuk menggunakan akun mahasiswa dan pilih peminatan awal sebagai pembanding di dashboard.",
   },
   {
     num: "02",
+    icon: FileSpreadsheet,
     title: "Input Transkrip Sem 1–4",
     desc: "Impor Excel, unggah PDF SIAKAD, atau isi manual nilai huruf resmi untuk 32 mata kuliah (90 SKS).",
   },
   {
     num: "03",
+    icon: ClipboardCheck,
     title: "Tes Kompetensi 30 Soal",
     desc: "Kerjakan 30 soal objektif (maksimal 3× percobaan); skor kompetensi dihitung dari nilai rata-rata.",
   },
   {
     num: "04",
+    icon: FileBadge2,
     title: "Hasil Fuzzy & Surat Dosen PA",
     desc: "Sistem menghitung skor kelayakan 0–100% dan menyiapkan surat rekomendasi PDF untuk Dosen PA.",
   },
 ] as const;
+
+const INITIAL_CORE_COURSES_LIMIT = 4;
 
 const FAQ_ITEMS = [
   {
@@ -76,27 +89,32 @@ const FAQ_ITEMS = [
 export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "admin" | null }) {
   const [courses, setCourses] = useState<CourseMaster[]>(COURSES);
   const [revealReady, setRevealReady] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [expandedSpecs, setExpandedSpecs] = useState<Record<string, boolean>>({});
   const pageRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
+  function toggleSpecCourses(code: string) {
+    setExpandedSpecs((prev) => ({ ...prev, [code]: !prev[code] }));
+  }
+
   useEffect(() => {
     const bar = progressBarRef.current;
-    if (!bar) return;
-    if (
-      typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let rafId = 0;
     const updateProgress = () => {
       rafId = 0;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const progress =
-        docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      bar.style.setProperty("--scroll-progress", progress.toFixed(4));
+      setShowScrollTop(window.scrollY > 420);
+      if (bar && !reduced) {
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress =
+          docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+        bar.style.setProperty("--scroll-progress", progress.toFixed(4));
+      }
     };
 
     const onScroll = () => {
@@ -203,6 +221,8 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
       <main>
         {/* Hero */}
         <section className="pub-hero">
+          <div className="pub-hero-bg" aria-hidden="true" />
+          <div className="pub-hero-scrim" aria-hidden="true" />
           <div className="pub-container">
             <div className="pub-hero-grid">
               <div className="pub-hero-copy">
@@ -215,32 +235,51 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                   menggunakan metode Fuzzy Sugeno Orde-0
                 </p>
                 <div className="pub-hero-actions">
-                  <Link href={primaryHref} className="btn btn-gold">
-                    <span>{primaryLabel}</span>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
-                  <a href="#peminatan" className="btn btn-ghost-light">
+                  {sessionRole ? (
+                    <Link href={primaryHref} className="btn btn-gold">
+                      <span>{primaryLabel}</span>
+                      <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                  <a
+                    href="#peminatan"
+                    className={sessionRole ? "btn btn-ghost-light" : "btn btn-gold"}
+                  >
                     <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Pelajari 3 Peminatan</span>
                   </a>
+                  {!sessionRole ? (
+                    <a href="#alur" className="btn btn-ghost-light">
+                      <span>Lihat Alur Penggunaan</span>
+                      <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  ) : null}
                 </div>
               </div>
 
-              <aside className="pub-hero-panel" aria-label="Ringkasan evaluasi objektif">
+              <aside className="pub-hero-panel" aria-label="Tiga Jalur Peminatan">
                 <div className="pub-hero-panel-head">
-                  <strong>Ringkasan Evaluasi Objektif</strong>
-                  <span className="pub-hero-panel-badge mono">Sem 1–4</span>
+                  <strong>Tiga Jalur Peminatan</strong>
                 </div>
                 <div className="pub-hero-track-list">
-                  {SPECIALIZATIONS.map((spec) => (
-                    <div key={spec.code} className="pub-hero-track-row">
-                      <span className="pub-hero-track-code mono">{spec.code}</span>
-                      <div className="pub-hero-track-meta">
-                        <strong>{spec.name}</strong>
-                        <span>{spec.tagline}</span>
-                      </div>
-                    </div>
-                  ))}
+                  {SPECIALIZATIONS.map((spec) => {
+                    const SpecIcon = SPEC_ICONS[spec.code];
+                    return (
+                      <a
+                        key={spec.code}
+                        href="#peminatan"
+                        className="pub-hero-track-row"
+                      >
+                        <span className="pub-hero-track-icon" aria-hidden="true">
+                          <SpecIcon size={18} strokeWidth={1.75} />
+                        </span>
+                        <div className="pub-hero-track-meta">
+                          <strong>{spec.name}</strong>
+                          <span>{spec.tagline}</span>
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
               </aside>
             </div>
@@ -282,38 +321,62 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                 const coreCourses = courses.filter(
                   (course) => course.weights[spec.code] > 0
                 );
+                const isExpanded = Boolean(expandedSpecs[spec.code]);
+                const hasMoreCourses = coreCourses.length > INITIAL_CORE_COURSES_LIMIT;
+                const visibleCourses = isExpanded
+                  ? coreCourses
+                  : coreCourses.slice(0, INITIAL_CORE_COURSES_LIMIT);
 
                 return (
-                  <article key={spec.code} className="pub-spec-card">
+                  <article
+                    key={spec.code}
+                    className="pub-spec-card"
+                    data-spec={spec.code}
+                  >
                     <div className="pub-spec-head">
                       <span className="pub-spec-icon" aria-hidden="true">
-                        <Icon size={18} strokeWidth={1.5} />
+                        <Icon size={20} strokeWidth={1.75} />
                       </span>
-                      <span className="pub-spec-code mono">{spec.code}</span>
+                      <span className="pub-spec-code">{spec.code}</span>
                     </div>
 
                     <h3 className="pub-spec-title">{spec.name}</h3>
                     <p className="pub-spec-tagline">{spec.tagline}</p>
                     <p className="pub-spec-desc">{spec.description}</p>
 
-                    <div className="pub-spec-sublabel">Mata Kuliah Inti</div>
-                    <div className="pub-chip-list">
-                      {coreCourses.map((course) => (
-                        <span key={course.code} className="pub-chip">
-                          {course.name}
-                        </span>
-                      ))}
+                    <div className="pub-spec-courses-box">
+                      <div className="pub-spec-sublabel">
+                        <span>Mata Kuliah Inti</span>
+                        <span className="pub-spec-count">{coreCourses.length} MK</span>
+                      </div>
+                      <div className="pub-chip-list">
+                        {visibleCourses.map((course) => (
+                          <span key={course.code} className="pub-chip">
+                            {course.name}
+                          </span>
+                        ))}
+                      </div>
+                      {hasMoreCourses && (
+                        <button
+                          type="button"
+                          className="pub-spec-readall"
+                          onClick={() => toggleSpecCourses(spec.code)}
+                          aria-expanded={isExpanded}
+                        >
+                          {isExpanded ? (
+                            <>
+                              <span>Ringkas mata kuliah</span>
+                              <ChevronUp size={15} strokeWidth={2} aria-hidden="true" />
+                            </>
+                          ) : (
+                            <>
+                              <span>Lihat semua ({coreCourses.length} MK)</span>
+                              <ChevronDown size={15} strokeWidth={2} aria-hidden="true" />
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
-
-                    <div className="pub-spec-sublabel">Fokus Karier</div>
-                    <ul className="pub-career-list">
-                      {spec.careerFocus.map((career) => (
-                        <li key={career}>
-                          <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
-                          <span>{career}</span>
-                        </li>
-                      ))}
-                    </ul>
                   </article>
                 );
               })}
@@ -329,14 +392,21 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
               <h2 className="pub-section-title">Empat Tahap di Workspace Mahasiswa</h2>
             </div>
 
-            <div className="pub-steps-grid" data-reveal="">
-              {WORKFLOW_STEPS.map(({ num, title, desc }) => (
-                <article key={num} className="pub-step-card">
-                  <div className="pub-step-num mono">{num}</div>
-                  <h3 className="pub-step-title">{title}</h3>
-                  <p className="pub-step-desc">{desc}</p>
-                </article>
-              ))}
+            <div className="pub-steps-timeline">
+              <div className="pub-steps-grid" data-reveal="">
+                {WORKFLOW_STEPS.map(({ num, icon: StepIcon, title, desc }, idx) => (
+                  <article key={num} className="pub-step-card">
+                    <div className="pub-step-marker">
+                      <div className="pub-step-num" aria-hidden="true">
+                        <StepIcon size={18} strokeWidth={1.85} />
+                      </div>
+                      <span className="pub-step-badge">Tahap {idx + 1}</span>
+                    </div>
+                    <h3 className="pub-step-title">{title}</h3>
+                    <p className="pub-step-desc">{desc}</p>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -656,10 +726,6 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
                       <span>Hasil berupa surat rekomendasi untuk konsultasi Dosen PA</span>
                     </li>
                   </ul>
-                  <Link href={primaryHref} className="btn btn-secondary btn-sm">
-                    <span>{primaryLabel}</span>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
                 </div>
               </div>
 
@@ -770,6 +836,16 @@ export function PublicLandingPage({ sessionRole }: { sessionRole: "student" | "a
           </div>
         </div>
       </footer>
+
+      <button
+        type="button"
+        className={`pub-scroll-top${showScrollTop ? " is-visible" : ""}`}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Kembali ke atas"
+        title="Kembali ke atas"
+      >
+        <ArrowUp size={18} strokeWidth={2.2} aria-hidden="true" />
+      </button>
     </div>
   );
 }

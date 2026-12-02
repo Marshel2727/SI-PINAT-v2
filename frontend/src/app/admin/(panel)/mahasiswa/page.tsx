@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Download,
   Edit3,
   Eye,
   KeyRound,
+  MoreVertical,
   Plus,
   RotateCcw,
   Search,
-  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -49,8 +50,42 @@ export default function AdminStudentsPage() {
   const tableHeadingId = useId();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [prodi, setProdi] = useState("");
   const [page, setPage] = useState(1);
+  const [openActionMenu, setOpenActionMenu] = useState<{
+    student: AdminStudentListItem;
+    top: number;
+    right: number;
+    openUp: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!openActionMenu) return;
+    function handlePointerDown(e: PointerEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        !target?.closest(".admin-action-menu-wrap") &&
+        !target?.closest(".admin-action-dropdown")
+      ) {
+        setOpenActionMenu(null);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenActionMenu(null);
+    }
+    function handleScrollOrResize() {
+      setOpenActionMenu(null);
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+    };
+  }, [openActionMenu]);
 
   const [payload, setPayload] = useState<AdminStudentsPagePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +112,6 @@ export default function AdminStudentsPage() {
       const qs = new URLSearchParams({
         search: search.trim(),
         status,
-        prodi: prodi.trim(),
         page: String(page),
         pageSize: "20",
       });
@@ -90,7 +124,7 @@ export default function AdminStudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, prodi, page]);
+  }, [search, status, page]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -255,8 +289,8 @@ export default function AdminStudentsPage() {
     }
   }
 
-  const exportUrl = buildAdminExportUrl({ search, status, prodi });
-  const hasActiveFilters = Boolean(search.trim() || status || prodi.trim());
+  const exportUrl = buildAdminExportUrl({ search, status });
+  const hasActiveFilters = Boolean(search.trim() || status);
 
   return (
     <>
@@ -307,6 +341,7 @@ export default function AdminStudentsPage() {
                 }}
               />
             </div>
+
             <select
               className="admin-filter-select"
               aria-label="Filter status asesmen"
@@ -322,20 +357,7 @@ export default function AdminStudentsPage() {
               <option value="GRADES_READY">Nilai Siap</option>
               <option value="NOT_STARTED">Belum Mulai</option>
             </select>
-            <div className="admin-filter-field is-compact">
-              <SlidersHorizontal size={14} className="admin-filter-field-icon" aria-hidden="true" />
-              <input
-                type="text"
-                className="admin-filter-input"
-                placeholder="Filter prodi…"
-                aria-label="Filter program studi"
-                value={prodi}
-                onChange={(e) => {
-                  setProdi(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
+
             {hasActiveFilters && (
               <button
                 type="button"
@@ -343,7 +365,6 @@ export default function AdminStudentsPage() {
                 onClick={() => {
                   setSearch("");
                   setStatus("");
-                  setProdi("");
                   setPage(1);
                 }}
               >
@@ -352,8 +373,9 @@ export default function AdminStudentsPage() {
               </button>
             )}
           </div>
-          <span className="admin-toolbar-count mono">
-            Total: <strong>{payload?.total ?? 0}</strong>
+
+          <span className="admin-toolbar-count">
+            Total <strong>{payload?.total ?? 0}</strong> mahasiswa
           </span>
         </div>
       </section>
@@ -369,8 +391,8 @@ export default function AdminStudentsPage() {
           <thead>
             <tr>
               <th>NIM</th>
-              <th>Nama</th>
-              <th>Prodi / Kelas</th>
+              <th className="is-left">Nama</th>
+              <th>Kelas</th>
               <th>Status</th>
               <th>Nilai</th>
               <th>Rekomendasi</th>
@@ -398,26 +420,16 @@ export default function AdminStudentsPage() {
                       {s.nim}
                     </Link>
                   </td>
-                  <td data-label="Nama">
+                  <td data-label="Nama" className="is-left">
                     <strong>{s.fullName}</strong>
-                    <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                      Angkatan {s.angkatan} · Sem {s.semester}
-                    </div>
                   </td>
-                  <td data-label="Prodi / Kelas">
-                    {s.prodi} {s.className ? `(${s.className})` : ""}
+                  <td data-label="Kelas">
+                    {s.className || s.prodi}
                   </td>
                   <td data-label="Status">
-                    <div style={{ display: "inline-grid", gap: 3, justifyItems: "start" }}>
-                      <span className={workflowStatusBadgeClass(s.workflowStatus)}>
-                        {workflowStatusLabel(s.workflowStatus)}
-                      </span>
-                      {(s.testAttemptCount ?? 0) > 0 && (
-                        <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                          Tes {s.testAttemptCount}/{s.maxTestAttempts ?? 3}
-                        </span>
-                      )}
-                    </div>
+                    <span className={workflowStatusBadgeClass(s.workflowStatus)}>
+                      {workflowStatusLabel(s.workflowStatus)}
+                    </span>
                   </td>
                   <td data-label="Nilai" className="mono">
                     {s.gradesCount}/32
@@ -438,56 +450,29 @@ export default function AdminStudentsPage() {
                   </td>
                   <td data-label="Preferensi">{preferenceStatusLabel(s.preferenceStatus)}</td>
                   <td data-label="Aksi">
-                    <div className="admin-row-actions">
-                      <Link
-                        href={`/admin/mahasiswa/${s.id}`}
-                        className="admin-icon-btn"
-                        title="Detail asesmen"
-                        aria-label={`Detail ${s.fullName}`}
-                      >
-                        <Eye size={14} />
-                      </Link>
+                    <div className="admin-action-menu-wrap">
                       <button
                         type="button"
-                        className="admin-icon-btn"
-                        title="Edit mahasiswa"
-                        aria-label={`Edit ${s.fullName}`}
-                        onClick={() => openEditDialog(s)}
-                      >
-                        <Edit3 size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        title="Reset password"
-                        aria-label={`Reset kata sandi ${s.fullName}`}
-                        onClick={() => openResetPwdDialog(s)}
-                      >
-                        <KeyRound size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        title="Reset tes kompetensi"
-                        aria-label={`Reset tes ${s.fullName}`}
-                        onClick={() => {
-                          setDialogError(null);
-                          setDialog({ kind: "reset-test", student: s });
+                        className={`admin-icon-btn admin-action-dots${openActionMenu?.student.id === s.id ? " is-open" : ""}`}
+                        aria-haspopup="menu"
+                        aria-expanded={openActionMenu?.student.id === s.id}
+                        aria-label={`Aksi untuk ${s.fullName}`}
+                        onClick={(e) => {
+                          if (openActionMenu?.student.id === s.id) {
+                            setOpenActionMenu(null);
+                            return;
+                          }
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const openUp = window.innerHeight - rect.bottom < 220;
+                          setOpenActionMenu({
+                            student: s,
+                            top: openUp ? rect.top - 6 : rect.bottom + 6,
+                            right: Math.max(12, document.documentElement.clientWidth - rect.right),
+                            openUp,
+                          });
                         }}
                       >
-                        <RotateCcw size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-icon-btn is-danger"
-                        title="Hapus mahasiswa"
-                        aria-label={`Hapus ${s.fullName}`}
-                        onClick={() => {
-                          setDialogError(null);
-                          setDialog({ kind: "delete", student: s });
-                        }}
-                      >
-                        <Trash2 size={14} />
+                        <MoreVertical size={15} />
                       </button>
                     </div>
                   </td>
@@ -497,6 +482,87 @@ export default function AdminStudentsPage() {
           </tbody>
         </table>
       </div>
+
+      {openActionMenu &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="admin-action-dropdown"
+            role="menu"
+            style={{
+              position: "fixed",
+              top: openActionMenu.top,
+              right: openActionMenu.right,
+              transform: openActionMenu.openUp ? "translateY(-100%)" : undefined,
+            }}
+          >
+            <Link
+              href={`/admin/mahasiswa/${openActionMenu.student.id}`}
+              className="admin-action-item"
+              role="menuitem"
+              onClick={() => setOpenActionMenu(null)}
+            >
+              <Eye size={14} aria-hidden="true" />
+              <span>Detail Asesmen</span>
+            </Link>
+            <button
+              type="button"
+              className="admin-action-item"
+              role="menuitem"
+              onClick={() => {
+                const target = openActionMenu.student;
+                setOpenActionMenu(null);
+                openEditDialog(target);
+              }}
+            >
+              <Edit3 size={14} aria-hidden="true" />
+              <span>Edit Mahasiswa</span>
+            </button>
+            <button
+              type="button"
+              className="admin-action-item"
+              role="menuitem"
+              onClick={() => {
+                const target = openActionMenu.student;
+                setOpenActionMenu(null);
+                openResetPwdDialog(target);
+              }}
+            >
+              <KeyRound size={14} aria-hidden="true" />
+              <span>Reset Password</span>
+            </button>
+            <button
+              type="button"
+              className="admin-action-item"
+              role="menuitem"
+              onClick={() => {
+                const target = openActionMenu.student;
+                setOpenActionMenu(null);
+                setDialogError(null);
+                setDialog({ kind: "reset-test", student: target });
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Reset Tes</span>
+            </button>
+            <div className="admin-action-divider" />
+            <button
+              type="button"
+              className="admin-action-item is-danger"
+              role="menuitem"
+              onClick={() => {
+                const target = openActionMenu.student;
+                setOpenActionMenu(null);
+                setDialogError(null);
+                setDialog({ kind: "delete", student: target });
+              }}
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>Hapus Mahasiswa</span>
+            </button>
+          </div>,
+          document.body
+        )}
 
       {/* Pagination */}
       {payload && payload.totalPages > 1 && (

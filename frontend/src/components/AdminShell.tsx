@@ -20,6 +20,7 @@ import {
   LogOut,
   Menu,
   SlidersHorizontal,
+  User,
   UserCog,
   Users,
   X,
@@ -168,9 +169,14 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
         <aside className="admin-sidebar">
           <div className="admin-sidebar-top">
             <Link href="/admin" className="admin-brand">
-              <span className="admin-brand-mark" aria-hidden="true">
-                SP
-              </span>
+              <img
+                src="/images/logo-unm-white.png"
+                alt="Logo Universitas Negeri Makassar"
+                width={32}
+                height={32}
+                style={{ objectFit: "contain", flexShrink: 0 }}
+              />
+              <span className="pub-brand-divider" aria-hidden="true" />
               <span>
                 <span className="admin-brand-title">SI-PINAT</span>
                 <span className="admin-brand-sub">Admin TEKOM</span>
@@ -242,9 +248,23 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
               </button>
 
               <Link href="/admin" className="admin-topbar-brand">
-                <span className="admin-brand-mark" aria-hidden="true">
-                  SP
-                </span>
+                <img
+                  src="/images/logo-unm-white.png"
+                  alt="Logo Universitas Negeri Makassar"
+                  width={26}
+                  height={26}
+                  style={{ objectFit: "contain", flexShrink: 0 }}
+                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 2,
+                    height: 20,
+                    background: "var(--gold)",
+                    borderRadius: 999,
+                    flexShrink: 0,
+                  }}
+                />
                 <span className="admin-topbar-brand-text">SI-PINAT</span>
               </Link>
 
@@ -264,7 +284,7 @@ export function AdminShell({ admin, onAdminChange, children }: AdminShellProps) 
                 onClick={() => setProfileOpen((prev) => !prev)}
               >
                 <span className="admin-profile-avatar" aria-hidden="true">
-                  {initials}
+                  <User size={16} strokeWidth={2} />
                 </span>
                 <span className="admin-profile-meta">
                   <span className="admin-profile-name" title={admin.fullName}>

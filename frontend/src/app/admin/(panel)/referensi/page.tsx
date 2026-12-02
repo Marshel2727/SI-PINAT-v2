@@ -888,7 +888,7 @@ export default function AdminReferencePage() {
 
           {/* Filter & Bulk Weight Save Bar */}
           <div className="admin-toolbar" style={{ gap: 10 }}>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="admin-filters">
               <input
                 type="text"
                 className="admin-filter-search admin-inline-control"
@@ -984,7 +984,7 @@ export default function AdminReferencePage() {
                   <th>No</th>
                   <th>Sem</th>
                   <th>Kode</th>
-                  <th>Mata Kuliah</th>
+                  <th className="is-left">Mata Kuliah</th>
                   <th>SKS</th>
                   <th>Beban ES-01</th>
                   <th>Beban SC-02</th>
@@ -1021,7 +1021,7 @@ export default function AdminReferencePage() {
                         <td data-label="Kode" className="mono">
                           {c.code}
                         </td>
-                        <td data-label="Mata Kuliah">
+                        <td data-label="Mata Kuliah" className="is-left">
                           <strong>{c.name}</strong>
                           {(c.aliases?.length ?? 0) > 0 && (
                             <div className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
@@ -1160,7 +1160,7 @@ export default function AdminReferencePage() {
 
           {/* Search & Filters */}
           <div className="admin-toolbar" style={{ gap: 10 }}>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", flex: 1 }}>
+            <div className="admin-filters">
               <input
                 type="text"
                 className="admin-filter-search admin-inline-control"
@@ -1261,7 +1261,7 @@ export default function AdminReferencePage() {
                           </span>
                         </div>
                       </td>
-                      <td data-label="Pertanyaan, Opsi & Penjelasan">
+                      <td data-label="Pertanyaan, Opsi & Penjelasan" className="is-left">
                         <div style={{ fontWeight: 600, marginBottom: 4 }}>{q.prompt}</div>
                         <details className="admin-details">
                           <summary>
@@ -1531,21 +1531,21 @@ export default function AdminReferencePage() {
                   className="btn btn-secondary btn-sm"
                   onClick={() => applyWeightPreset("ES-01")}
                 >
-                  Inti ES
+                  ES
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   onClick={() => applyWeightPreset("SC-02")}
                 >
-                  Inti SC
+                  SC
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   onClick={() => applyWeightPreset("JDF-03")}
                 >
-                  Inti JDF
+                  JDF
                 </button>
               </div>
             </div>
