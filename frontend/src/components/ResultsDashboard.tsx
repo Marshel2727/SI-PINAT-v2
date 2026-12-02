@@ -113,16 +113,12 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
       <div className="no-print" style={{ display: "grid", gap: 18 }}>
         {/* Notice Terkunci + Menu Aksi Utama */}
         <section className="card card-accent-gold" data-tour="tour-step-result">
-          <div className="section-header" style={{ marginBottom: 12 }}>
+          <div className="section-header" style={{ marginBottom: 14 }}>
             <div>
               <span className="eyebrow">Hasil asesmen peminatan</span>
-              <h2 style={{ margin: "0 0 4px", fontSize: 20, color: "var(--navy)" }}>
+              <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: "var(--navy)" }}>
                 Hasil Rekomendasi Peminatan - {student.fullName}
               </h2>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                NIM: <span className="mono">{student.nim}</span> | {student.prodi} | Kelas{" "}
-                {student.className || "-"}
-              </p>
             </div>
             <span className={student.testLocked ? "badge badge-gold" : "badge"}>
               <Lock size={16} strokeWidth={1.5} />{" "}
@@ -132,11 +128,28 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
             </span>
           </div>
 
-          <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text-muted)" }}>
-            {canRetake
-              ? `Percobaan #${attemptCount} selesai. Anda masih memiliki sisa ${remainingAttempts}× kesempatan mengulang tes; skor tes akhir dihitung dari rata-rata seluruh percobaan.`
-              : `Seluruh ${maxAttempts} kesempatan tes telah selesai dan terkunci permanen. Nilai akhir memakai rata-rata dari ${attemptCount} percobaan.`}
-          </p>
+          <div className="result-attempt-note">
+            {canRetake ? (
+              <>
+                <div style={{ fontWeight: 600, color: "var(--navy)" }}>
+                  Percobaan #{attemptCount} selesai. Anda masih memiliki sisa {remainingAttempts}×
+                  kesempatan mengulang tes.
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 }}>
+                  Skor tes akhir dihitung dari rata-rata seluruh percobaan.
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontWeight: 600, color: "var(--navy)" }}>
+                  Seluruh {maxAttempts} kesempatan tes telah selesai dan terkunci permanen.
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 }}>
+                  Nilai akhir memakai rata-rata dari {attemptCount} percobaan.
+                </div>
+              </>
+            )}
+          </div>
 
           {statusNotice && (
             <div className="notice notice-success" style={{ marginBottom: 14 }}>
@@ -188,7 +201,7 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
             </button>
           </div>
 
-          {/* Bilah Aksi Dokumen & Reset */}
+          {/* Bilah Aksi Dokumen */}
           <div className="dashboard-actions">
             <div className="dashboard-doc-actions">
               <a className="btn btn-gold btn-sm" href="/api/recommendation/pdf" download>
@@ -211,13 +224,6 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              className="btn btn-danger-outline btn-sm"
-              onClick={() => setDeleteConfirmOpen(true)}
-            >
-              <Trash2 size={16} strokeWidth={1.5} /> Hapus Riwayat Nilai
-            </button>
           </div>
         </section>
 
@@ -503,32 +509,73 @@ export function ResultsDashboard({ data, onRefresh }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCourses.map((c) => {
-                    const g = gradeLookup[c.code];
-                    const conv = g ? GRADE_MAP[g.letterGrade] : null;
-                    return (
-                      <tr key={c.code}>
-                        <td className="mono">{c.no}</td>
-                        <td className="mono">S{c.semester}</td>
-                        <td className="mono">{c.code}</td>
-                        <td><strong>{c.name}</strong></td>
-                        <td className="mono">{c.credits}</td>
-                        <td>
-                          <span className={conv?.passing ? "badge badge-success" : "badge badge-danger"}>
-                            {g?.letterGrade ?? "-"}
-                          </span>
-                        </td>
-                        <td className="mono">{g ? g.gradePoints.toFixed(2).replace(".", ",") : "-"}</td>
-                        <td className="mono">{g ? g.normalizedScore.toFixed(2).replace(".", ",") : "-"}</td>
-                      </tr>
-                    );
-                  })}
+                  {filteredCourses.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: "center", padding: "24px 16px", color: "var(--text-muted)" }}>
+                        <div style={{ marginBottom: 8 }}>
+                          Tidak ada mata kuliah yang cocok dengan pencarian &ldquo;{searchQuery}&rdquo;.
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setSearchQuery("")}
+                        >
+                          Tampilkan Semua
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredCourses.map((c) => {
+                      const g = gradeLookup[c.code];
+                      const conv = g ? GRADE_MAP[g.letterGrade] : null;
+                      return (
+                        <tr key={c.code}>
+                          <td className="mono">{c.no}</td>
+                          <td className="mono">S{c.semester}</td>
+                          <td className="mono">{c.code}</td>
+                          <td><strong>{c.name}</strong></td>
+                          <td className="mono">{c.credits}</td>
+                          <td>
+                            <span className={conv?.passing ? "badge badge-success" : "badge badge-danger"}>
+                              {g?.letterGrade ?? "-"}
+                            </span>
+                          </td>
+                          <td className="mono">{g ? g.gradePoints.toFixed(2).replace(".", ",") : "-"}</td>
+                          <td className="mono">{g ? g.normalizedScore.toFixed(2).replace(".", ",") : "-"}</td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
           </section>
         )}
         </div>
+
+        {/* Zona Reset Terpisah dari CTA Utama */}
+        <section
+          className="card"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+            padding: "14px 20px",
+          }}
+        >
+          <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+            Ingin mengulang input transkrip dari awal? Anda dapat menghapus riwayat nilai tersimpan.
+          </div>
+          <button
+            type="button"
+            className="btn btn-danger-outline btn-sm"
+            onClick={() => setDeleteConfirmOpen(true)}
+          >
+            <Trash2 size={16} strokeWidth={1.5} /> Hapus Riwayat Nilai
+          </button>
+        </section>
       </div>
 
       {/* Modal Konfirmasi Hapus Riwayat Nilai */}

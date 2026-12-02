@@ -124,7 +124,7 @@ export function CompetencyTestView({
           autoAdvanceTimerRef.current = setTimeout(() => {
             setCurrentIdx(nextIdx);
             autoAdvanceTimerRef.current = null;
-          }, 180);
+          }, 420);
         }
       }
     }
@@ -271,11 +271,6 @@ export function CompetencyTestView({
                     Menyimpan…
                   </span>
                 )}
-                <span
-                  className={`badge ${remainingSeconds <= 120 ? "badge-danger" : "badge-gold"}`}
-                >
-                  <Clock size={16} strokeWidth={1.5} /> Sisa Waktu: {timeText}
-                </span>
               </div>
             </div>
 

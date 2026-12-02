@@ -96,7 +96,7 @@ export default function RegisterPage() {
     <main className="login-concept-shell">
       <LoginTrackArtwork />
 
-      <div className="login-concept-brand">
+      <Link href="/" className="login-concept-brand" style={{ textDecoration: "none" }}>
         <img
           src="/images/logo-unm-dark.png"
           alt="Logo Universitas Negeri Makassar"
@@ -110,7 +110,7 @@ export default function RegisterPage() {
           <div className="login-concept-brand-title">SI-PINAT</div>
           <div className="login-concept-brand-sub">Teknik Komputer · UNM</div>
         </div>
-      </div>
+      </Link>
 
       <section
         className="login-concept-card register-concept-card"
@@ -297,6 +297,23 @@ export default function RegisterPage() {
             {busy ? "Mendaftarkan…" : "Daftarkan Akun"}
           </button>
         </form>
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 16,
+            marginTop: 16,
+          }}
+        >
+          <Link href="/" className="login-about-trigger" style={{ textDecoration: "none" }}>
+            Beranda
+          </Link>
+          <Link href="/login" className="login-about-trigger" style={{ textDecoration: "none" }}>
+            Sudah punya akun? Masuk →
+          </Link>
+        </div>
       </section>
     </main>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { Download, RefreshCw, Users } from "lucide-react";
+import { ChevronsRight, Download, RefreshCw, Users } from "lucide-react";
 import {
   adminFetch,
   AdminApiError,
@@ -70,6 +70,7 @@ export default function AdminDashboardPage() {
     <>
       <div className="admin-page-head">
         <div>
+          <span className="admin-eyebrow">Panel Administrator</span>
           <h1 className="admin-page-title">Ringkasan Asesmen</h1>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -205,7 +206,15 @@ export default function AdminDashboardPage() {
           </div>
 
           <details className="admin-details">
-            <summary>Keterangan Status Preferensi</summary>
+            <summary className="admin-details-summary">
+              <span>Keterangan Status Preferensi</span>
+              <ChevronsRight
+                size={16}
+                strokeWidth={2}
+                className="admin-details-chevron"
+                aria-hidden="true"
+              />
+            </summary>
             <div>
               <strong>Sangat Sesuai</strong> berarti pilihan awal mahasiswa sama dengan peringkat #1
               Fuzzy Sugeno Orde-0; <strong>Evaluasi Minat</strong> menandakan ada jalur lain dengan
@@ -236,8 +245,8 @@ export default function AdminDashboardPage() {
             <thead>
               <tr>
                 <th>NIM</th>
-                <th>Nama</th>
-                <th>Prodi / Kelas</th>
+                <th className="is-left">Nama</th>
+                <th>Kelas</th>
                 <th>Status</th>
                 <th>Rekomendasi</th>
                 <th>Skor</th>
@@ -263,11 +272,11 @@ export default function AdminDashboardPage() {
                         {s.nim}
                       </Link>
                     </td>
-                    <td data-label="Nama">
+                    <td data-label="Nama" className="is-left">
                       <strong>{s.fullName}</strong>
                     </td>
-                    <td data-label="Prodi / Kelas">
-                      {s.prodi} {s.className ? `· ${s.className}` : ""}
+                    <td data-label="Kelas">
+                      {s.className || s.prodi}
                     </td>
                     <td data-label="Status">
                       <span className={workflowStatusBadgeClass(s.workflowStatus)}>

@@ -106,31 +106,17 @@ export default function AdminStudentDetailPage({
   return (
     <>
       <div className="admin-page-head">
-        <div style={{ display: "grid", gap: 4 }}>
+        <div style={{ display: "grid", gap: 10 }}>
           <Link
             href="/admin/mahasiswa"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: "var(--navy)",
-              textDecoration: "none",
-            }}
+            className="btn btn-secondary btn-sm"
+            style={{ width: "fit-content", gap: 6 }}
           >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Daftar Mahasiswa</span>
+            <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Kembali ke Daftar Mahasiswa</span>
           </Link>
           <h1 className="admin-page-title">{student.fullName}</h1>
-          <p className="admin-page-sub mono">
-            {student.nim} · {student.prodi} · Kelas {student.className || "-"} · Angkatan{" "}
-            {student.angkatan} · Sem {student.semester}
-          </p>
         </div>
-        <span className={workflowStatusBadgeClass(student.workflowStatus)}>
-          {workflowStatusLabel(student.workflowStatus)}
-        </span>
       </div>
 
       {/* Compact Tabs */}
@@ -163,7 +149,7 @@ export default function AdminStudentDetailPage({
           onClick={() => setTab("tes")}
         >
           <CheckSquare size={14} style={{ verticalAlign: "text-bottom", marginRight: 5 }} />
-          Tes ({testItems.length})
+          Tes
         </button>
         <button
           type="button"

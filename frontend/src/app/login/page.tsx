@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Home, Info, User, X } from "lucide-react";
@@ -15,6 +15,15 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+
+  useEffect(() => {
+    if (!aboutOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setAboutOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [aboutOpen]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -169,6 +178,7 @@ export default function LoginPage() {
             style={{ maxWidth: 620 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
+            aria-modal="true"
             aria-label="Tentang Sistem SI-PINAT"
           >
             <div className="section-header" style={{ marginBottom: 12 }}>

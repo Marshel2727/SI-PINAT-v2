@@ -86,11 +86,7 @@ export function PublicCurriculumExplorer({
       .join(" ");
 
     return (
-      <span
-        key={code}
-        className={className}
-        style={weight === 0 ? { opacity: 0.68 } : undefined}
-      >
+      <span key={code} className={className}>
         {showCode
           ? `${code}: ${weight.toFixed(1).replace(".", ",")}`
           : weight.toFixed(1).replace(".", ",")}

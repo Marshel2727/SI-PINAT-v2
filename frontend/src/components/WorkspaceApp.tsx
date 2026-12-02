@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, HelpCircle, Home, Lock, LogOut, Settings, User } from "lucide-react";
+import { Check, ChevronDown, HelpCircle, Home, Lock, LogOut, User } from "lucide-react";
 import { COURSES, SPECIALIZATIONS, type SpecializationCode } from "@/lib/curriculum";
 import type { StudentDashboardPayload } from "@/lib/types";
 import { TranscriptManager } from "./TranscriptManager";
@@ -216,28 +216,37 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
               }}
             />
             <div className="brand-text">
-              <strong>SI-PINAT - Teknik Komputer UNM</strong>
-              <small>Sistem Rekomendasi Jalur Peminatan Mahasiswa</small>
+              <strong>SI-PINAT</strong>
+              <small>Teknik Komputer · UNM</small>
             </div>
           </Link>
 
           <div className="topbar-menu" ref={menuRef}>
             <button
               type="button"
-              className={`topbar-menu-trigger ${menuOpen ? "is-open" : ""}`}
+              className={`topbar-menu-trigger topbar-profile-trigger ${menuOpen ? "is-open" : ""}`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label="Pengaturan dan menu akun"
+              aria-label="Menu profil dan akun mahasiswa"
               onClick={() => setMenuOpen((prev) => !prev)}
             >
-              <Settings size={16} />
-              <span className="topbar-menu-label">Pengaturan</span>
+              <span className="topbar-profile-avatar" aria-hidden="true">
+                <User size={15} strokeWidth={2} />
+              </span>
+              <span className="topbar-profile-meta">
+                <span className="topbar-profile-name">{student.fullName}</span>
+                <span className="topbar-profile-sub">
+                  {student.nim}
+                  {student.className ? ` | ${student.className}` : ""}
+                </span>
+              </span>
               <ChevronDown
-                size={14}
+                size={15}
                 style={{
                   transition: "transform 0.15s ease",
                   transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
                   opacity: 0.85,
+                  flexShrink: 0,
                 }}
               />
             </button>
@@ -255,7 +264,9 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
                   <div className="topbar-dropdown-name">{student.fullName}</div>
                   <div className="topbar-dropdown-meta">
                     {student.prodi}
-                    {student.className ? ` • ${student.className}` : ""}
+                    {student.className
+                      ? ` ${student.className.replace(/^TEKOM\s*/i, "").trim()}`
+                      : ""}
                   </div>
                 </div>
 
@@ -308,7 +319,7 @@ export function WorkspaceApp({ initialData }: { initialData: StudentDashboardPay
         <section className="process-tracker no-print" aria-label="Progres proses asesmen">
           <div className="process-tracker-head">
             <span className="eyebrow" style={{ marginBottom: 0 }}>
-              ALUR PROSES REKOMENDASI
+              Alur proses rekomendasi
             </span>
             <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: "var(--navy)" }}>
               {progressLabel}
